@@ -6,6 +6,7 @@ import { Avatar } from "@/modules/avatars";
 import { extendCutoffAction, lockRunAction, markPickupAction } from "@/app/actions.ts";
 import type { ViewItem } from "@/modules/runs";
 import { RunnerMoney } from "./money/RunnerMoney.tsx";
+import { UsualControls, type RunAccount } from "./UsualControls.tsx";
 import { OrderEditor, ItemSummary } from "./OrderEditor.tsx";
 import { ShareCard } from "./ShareCard.tsx";
 import { CashierMode } from "./CashierMode.tsx";
@@ -17,10 +18,11 @@ interface Props {
   extendByMin: number;
   limits: Limits;
   refresh: () => Promise<void>;
+  account?: RunAccount | null;
 }
 
 /** The runner's live board (open) and counter checklist (locked). */
-export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Props) {
+export function RunnerBoard({ view, started, extendByMin, limits, refresh, account = null }: Props) {
   const [confirmLock, setConfirmLock] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cashier, setCashier] = useState(false);
@@ -117,6 +119,15 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
                 <strong>{m.displayName}</strong>
                 {m.role === "runner" ? <span className="tag">Runner</span> : null}
               </div>
+              {m.preferences.length > 0 ? (
+                <p className="small" style={{ margin: "4px 0 0 40px" }} data-testid="member-preferences">
+                  {m.preferences.map((p, i) => (
+                    <span key={i} className={p.kind === "allergy" ? "tag warn" : "tag"} style={{ marginRight: 4 }}>
+                      {p.kind === "allergy" ? "Allergy" : p.kind === "avoid" ? "Avoid" : "Swap"}: {p.value}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
               {m.items.length === 0 ? (
                 <p className="muted small" style={{ margin: "4px 0 0 40px" }}>
                   No order yet
@@ -142,6 +153,7 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
       <section className="card">
         <h2>Your order</h2>
         <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
+        <UsualControls view={view} account={account} refresh={refresh} />
       </section>
       )}
 

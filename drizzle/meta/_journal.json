@@ -15,6 +15,13 @@
       "when": 1796618920326,
       "tag": "0001_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796619712790,
+      "tag": "0002_accounts_squads",
+      "breakpoints": true
     }
   ]
 }

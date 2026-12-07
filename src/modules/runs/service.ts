@@ -18,7 +18,9 @@ import {
 } from "../orders/index.ts";
 import { newAvatarSeed } from "../avatars/index.ts";
 import { parseTaxPercent } from "../payments/index.ts";
-import { listHandles, listPayments } from "../payments/server.ts";
+import { listHandles, listPayments, listUserHandles, setHandle } from "../payments/server.ts";
+import { isSquadMember } from "../squads/index.ts";
+import { preferencesFor } from "../usuals/index.ts";
 import { runs } from "./schema.ts";
 import { newShortCode, normaliseCode } from "./code.ts";
 import { runTitle } from "./title.ts";
@@ -107,9 +109,20 @@ export interface CreateRunInput {
   payMode?: unknown;
   /** Estimated tax for pay-first estimates, e.g. "8.25". */
   estTaxPercent?: unknown;
+  /** Optional: start it for one of your squads (must be a member). */
+  squadId?: unknown;
 }
 
-export async function createRun(input: CreateRunInput, now = new Date()): Promise<{ run: Run; runner: CrewMember; token: string }> {
+/** Who's starting or joining, if they're signed in. */
+export interface Account {
+  userId: string;
+}
+
+export async function createRun(
+  input: CreateRunInput,
+  now = new Date(),
+  account: Account | null = null,
+): Promise<{ run: Run; runner: CrewMember; token: string }> {
   const restaurantName = cleanText("restaurantName", input.restaurantName, { label: "Restaurant", max: RESTAURANT_MAX });
   const nickname = cleanText("nickname", input.nickname, { label: "Nickname", max: NICKNAME_MAX });
   if (!restaurantName && !nickname) throw new InputError("restaurantName", "Add a restaurant name or a nickname.");
@@ -128,6 +141,13 @@ export async function createRun(input: CreateRunInput, now = new Date()): Promis
   } catch (e) {
     throw new InputError("estTaxPercent", (e as Error).message);
   }
+  let squadId: string | null = null;
+  if (typeof input.squadId === "string" && input.squadId) {
+    if (!account || !UUID.test(input.squadId) || !(await isSquadMember(getDb(), input.squadId, account.userId))) {
+      throw new InputError("squadId", "You can only start runs for squads you're in.");
+    }
+    squadId = input.squadId;
+  }
   const title = runTitle({ restaurantName, nickname, date: now, timeZone: validTimeZone(input.timeZone) });
 
   for (let attempt = 0; ; attempt++) {
@@ -144,9 +164,20 @@ export async function createRun(input: CreateRunInput, now = new Date()): Promis
             expiresAt: runExpiry(now),
             payMode,
             estTaxBps,
+            squadId,
           })
           .returning();
-        const { member, token } = await insertCrewMember(tx, { runId: run!.id, role: "runner", displayName, avatarSeed });
+        const { member, token } = await insertCrewMember(tx, {
+          runId: run!.id,
+          role: "runner",
+          displayName,
+          avatarSeed,
+          userId: account?.userId ?? null,
+        });
+        // Account holders: copy their saved Venmo / Cash App / PayPal / Zelle onto the run.
+        if (account) {
+          for (const h of await listUserHandles(tx, account.userId)) await setHandle(tx, run!.id, member.id, h.method, h.handle);
+        }
         return { run: run!, runner: member, token };
       });
     } catch (e) {
@@ -162,12 +193,13 @@ export async function joinRun(
   token: unknown,
   input: { displayName?: unknown; avatarSeed?: unknown },
   now = new Date(),
+  account: Account | null = null,
 ): Promise<{ run: Run; member: CrewMember; token: string }> {
   const db = getDb();
   const { run } = await authorise(db, code, token, "join", now);
   const displayName = cleanDisplayName(input.displayName);
   const avatarSeed = isValidAvatarSeed(input.avatarSeed) ? input.avatarSeed : newAvatarSeed();
-  const created = await insertCrewMember(db, { runId: run.id, role: "crew", displayName, avatarSeed });
+  const created = await insertCrewMember(db, { runId: run.id, role: "crew", displayName, avatarSeed, userId: account?.userId ?? null });
   return { run, ...created };
 }
 
@@ -233,6 +265,9 @@ export async function getRunView(code: string, token: unknown, platform: Platfor
   const members = await listCrewMembers(db, run.id);
   const items = await listItemsForMembers(db, members.map((m) => m.id));
   const [paymentRows, handleRows] = await Promise.all([listPayments(db, run.id), listHandles(db, run.id)]);
+  // Allergies and things to avoid: only loaded for (and shown to) the runner.
+  const prefs =
+    me?.role === "runner" ? await preferencesFor(db, members.flatMap((m) => (m.userId ? [m.userId] : []))) : new Map<string, { kind: "allergy" | "avoid" | "substitute"; value: string }[]>();
   return buildRunView(
     {
       run: {
@@ -244,7 +279,14 @@ export async function getRunView(code: string, token: unknown, platform: Platfor
       },
       payments: paymentRows,
       handles: handleRows.filter((h) => h.crewMemberId !== null),
-      members: members.map((m) => ({ id: m.id, role: m.role, displayName: m.displayName, avatarSeed: m.avatarSeed, status: m.status })),
+      members: members.map((m) => ({
+        id: m.id,
+        role: m.role,
+        displayName: m.displayName,
+        avatarSeed: m.avatarSeed,
+        status: m.status,
+        preferences: m.userId ? (prefs.get(m.userId) ?? []) : [],
+      })),
       items: items.map((i) => ({
         id: i.id,
         crewMemberId: i.crewMemberId,

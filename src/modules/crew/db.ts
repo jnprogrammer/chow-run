@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Queryable } from "../../db/client.ts";
 import { crewMembers } from "./schema.ts";
 import { hashGuestToken, isWellFormedToken, newGuestToken } from "./token.ts";
@@ -8,7 +8,7 @@ export type CrewMember = typeof crewMembers.$inferSelect;
 /** Add someone to a run. Returns the member and the raw token for their cookie (never stored). */
 export async function insertCrewMember(
   db: Queryable,
-  input: { runId: string; role: "runner" | "crew"; displayName: string; avatarSeed: string },
+  input: { runId: string; role: "runner" | "crew"; displayName: string; avatarSeed: string; userId?: string | null },
 ): Promise<{ member: CrewMember; token: string }> {
   const token = newGuestToken();
   const [member] = await db
@@ -37,4 +37,14 @@ export async function listCrewMembers(db: Queryable, runId: string): Promise<Cre
 export async function setCrewStatus(db: Queryable, runId: string, memberIds: string[], status: "joined" | "declined" | "dropped"): Promise<void> {
   if (memberIds.length === 0) return;
   await db.update(crewMembers).set({ status }).where(and(eq(crewMembers.runId, runId), inArray(crewMembers.id, memberIds)));
+}
+
+/** Link this device's guest spots on runs to an account (after signing in). */
+export async function claimCrewMember(db: Queryable, memberId: string, userId: string): Promise<void> {
+  await db.update(crewMembers).set({ userId }).where(and(eq(crewMembers.id, memberId), isNull(crewMembers.userId)));
+}
+
+/** Every run someone with an account has been on, newest first (for history). */
+export async function listMembershipsForUser(db: Queryable, userId: string): Promise<CrewMember[]> {
+  return db.select().from(crewMembers).where(eq(crewMembers.userId, userId)).orderBy(desc(crewMembers.joinedAt)).limit(50);
 }

@@ -281,7 +281,7 @@ Notes:
 | Language | **TypeScript** everywhere | One language front and back, and easiest for open-source contributors |
 | App framework | **Next.js** (App Router), set up as a **PWA** | Pages and API in one project and one deploy. Installable, works on any phone |
 | Container build | Next.js `output: "standalone"` | Produces a small, self-contained Node server image |
-| Auth | **Auth.js** (email magic-link provider) + database sessions | Magic links without building auth yourself. Guests use a signed cookie |
+| Auth | **Magic links built in-house** (single-use link + session cookie, only hashes stored) | Fewer moving parts than an auth library; the verify page needs a tap so email scanners can't use up the link. Guests use a signed cookie per run |
 | Background jobs | **pg-boss** (job queue stored in Postgres), run as a small `worker` process from the same codebase | Cutoff reminders, push sends, data purges, with no Redis or extra service to pay for |
 | DB access | **Drizzle ORM** + SQL migrations | Typed, lightweight, migrations live in the repo |
 | Database | **PostgreSQL** | Portable from a container to RDS/Aurora |
@@ -377,10 +377,11 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 - [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
 - [x] **Avatars:** no photos. Browser-generated identicons from a random seed, with reroll.
 - [x] **Non-payers:** factual, runner-only, squad-scoped warning that clears on payment and fades after 60 days. Runners choose "let in," "pay first," or "decline on this run." A declined person can send one appeal per run: pay up front plus an optional pre-tip and note. No app-wide bans.
+- [x] **Sign-in:** optional magic-link accounts, built in-house (no auth library). Joining a run never needs one.
+- [x] **Who can start a squad run:** anyone in the squad. Admins can remove members and refresh the invite link.
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
 ### Still open
 
 - [ ] **Domain name.**
 - [ ] **Run data retention period** (30 days suggested).
-- [ ] **Who can start a run in a squad:** anyone, or admins only?

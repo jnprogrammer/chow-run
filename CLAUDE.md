@@ -11,7 +11,8 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 - **M0 done** (merged in PR #1): Next.js 16 scaffold, feature blocks, Drizzle schema, Docker, CI.
 - **M1 built:** start a run, join as crew, add/edit orders, runner's live board, lock, read-it-to-the-cashier, Playwright simulated-crew test in CI. Still to do before M1 counts as done: a real squad completes a real chow run. See the brief's status section.
 - **M2 built:** pay-first (default) and pay-after runs, runner pay handles, runner tips, "I sent it" / "Got it", cash, dropping unpaid orders at the cutoff, marking items got / swapped / out, the receipt, settling top-ups and refunds, closing the run. Simulated crew test covers a full paid run.
-- **Next:** accounts and squads (magic links), then nudges / warnings / decline / appeal, then notifications and the worker. See the plan's roadmap.
+- **Accounts built:** optional magic-link sign-in (in-house; `auth` block), profile, saved pay handles, squads with invite links (`squads` block), squad runs on the home screen, "My usual" and preferences (`usuals` block), order history. Locally, sign-in links are printed in the `npm run dev` terminal; CI uses `EMAIL_ADAPTER=outbox`.
+- **Next:** nudges / payment warnings / decline / appeal, then notifications and the worker. See the plan's roadmap.
 
 ## Hard rules (never break these)
 

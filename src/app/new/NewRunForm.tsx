@@ -9,6 +9,10 @@ interface Props {
   quickPicks: number[];
   maxCutoffMin: number;
   limits: { restaurant: number; nickname: number; name: number };
+  /** Signed in: your name and avatar are filled in. */
+  account?: { displayName: string; avatarSeed: string } | null;
+  squads?: { id: string; name: string }[];
+  squadId?: string;
 }
 
 /** Minutes from now until a "HH:MM" time today (or tomorrow, if it's already passed). */
@@ -21,18 +25,18 @@ function minutesUntil(time: string, now = new Date()): number | null {
   return Math.ceil((at.getTime() - now.getTime()) / 60_000);
 }
 
-export function NewRunForm({ quickPicks, maxCutoffMin, limits }: Props) {
+export function NewRunForm({ quickPicks, maxCutoffMin, limits, account = null, squads = [], squadId = "" }: Props) {
   const [state, formAction, pending] = useActionState(createRunAction, null);
   const [pick, setPick] = useState<string>(String(quickPicks[1] ?? 30));
   const [customTime, setCustomTime] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(account?.displayName ?? "");
   const [seed, setSeed] = useState("");
   const [timeZone, setTimeZone] = useState("UTC");
   const [payMode, setPayMode] = useState<"pay_first" | "pay_after">("pay_first");
 
   // Generated in the browser after load, so server and client render the same HTML.
   useEffect(() => {
-    setSeed(newAvatarSeed());
+    setSeed(account?.avatarSeed ?? newAvatarSeed());
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   }, []);
 
@@ -80,6 +84,22 @@ export function NewRunForm({ quickPicks, maxCutoffMin, limits }: Props) {
         ) : null}
         <input type="hidden" name="cutoffMinutes" value={cutoffMinutes} />
       </fieldset>
+
+      {squads.length > 0 ? (
+        <div className="field">
+          <label htmlFor="squadId">
+            Squad <span className="muted">(they&apos;ll see it on their home screen)</span>
+          </label>
+          <select id="squadId" name="squadId" defaultValue={squadId}>
+            <option value="">No squad, just share the code</option>
+            {squads.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       <fieldset className="field" style={{ border: 0, padding: 0, margin: "0 0 14px" }}>
         <legend style={{ fontWeight: 600, marginBottom: 6 }}>Payment</legend>

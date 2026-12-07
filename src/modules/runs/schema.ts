@@ -1,4 +1,5 @@
-import { pgTable, pgEnum, uuid, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, text, integer, timestamp, index } from "drizzle-orm/pg-core";
+import { squads } from "../squads/schema.ts";
 
 export const runStatus = pgEnum("run_status", ["open", "locked", "picked_up", "closed"]);
 export const payMode = pgEnum("pay_mode", ["pay_first", "pay_after"]);
@@ -7,9 +8,12 @@ export const payMode = pgEnum("pay_mode", ["pay_first", "pay_after"]);
  * One trip to one restaurant. OPSEC: no address, coordinates, unit or base.
  * Only a free-text restaurant name (optional when nicknamed) and a title.
  */
-export const runs = pgTable("runs", {
+export const runs = pgTable(
+  "runs",
+  {
   id: uuid("id").primaryKey().defaultRandom(),
   shortCode: text("short_code").notNull().unique(),
+  squadId: uuid("squad_id").references(() => squads.id, { onDelete: "set null" }), // optional standing group
   title: text("title").notNull(),
   restaurantName: text("restaurant_name"),
   nickname: text("nickname"),
@@ -23,4 +27,6 @@ export const runs = pgTable("runs", {
   pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-});
+},
+  (t) => [index("runs_squad_id_idx").on(t.squadId)],
+);

@@ -10,6 +10,7 @@ import { cutoffText, useNow, useRunView } from "./useRunView.ts";
 import { OrderEditor } from "./OrderEditor.tsx";
 import { RunnerBoard } from "./RunnerBoard.tsx";
 import { CrewMoney } from "./money/CrewMoney.tsx";
+import { UsualControls, type RunAccount } from "./UsualControls.tsx";
 
 export interface Limits {
   name: number;
@@ -23,6 +24,7 @@ interface Props {
   started: boolean;
   extendByMin: number;
   limits: Limits;
+  account?: RunAccount | null;
 }
 
 const STATUS_TEXT: Record<RunView["status"], string> = {
@@ -32,7 +34,7 @@ const STATUS_TEXT: Record<RunView["status"], string> = {
   closed: "closed",
 };
 
-export function RunScreen({ initialView, started, extendByMin, limits }: Props) {
+export function RunScreen({ initialView, started, extendByMin, limits, account = null }: Props) {
   const { view, refresh, gone } = useRunView(initialView);
   const now = useNow();
 
@@ -84,18 +86,19 @@ export function RunScreen({ initialView, started, extendByMin, limits }: Props) 
         </p>
       ) : !view.viewer ? (
         open ? (
-          <JoinForm code={view.code} nameMax={limits.name} onJoined={refresh} />
+          <JoinForm code={view.code} nameMax={limits.name} onJoined={refresh} account={account} />
         ) : (
           <p className="card">This run is locked, so it isn&apos;t taking new orders. Catch the next one.</p>
         )
       ) : view.viewer.role === "runner" ? (
-        <RunnerBoard view={view} started={started} extendByMin={extendByMin} limits={limits} refresh={refresh} />
+        <RunnerBoard view={view} started={started} extendByMin={extendByMin} limits={limits} refresh={refresh} account={account} />
       ) : (
         <>
           <section className="card">
             <h2>Your order</h2>
             <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
             {open ? <p className="muted small">You can change your order until the cutoff.</p> : null}
+            <UsualControls view={view} account={account} refresh={refresh} />
           </section>
           <CrewMoney view={view} refresh={refresh} />
         </>
@@ -104,12 +107,22 @@ export function RunScreen({ initialView, started, extendByMin, limits }: Props) 
   );
 }
 
-function JoinForm({ code, nameMax, onJoined }: { code: string; nameMax: number; onJoined: () => Promise<void> }) {
-  const [name, setName] = useState("");
+function JoinForm({
+  code,
+  nameMax,
+  onJoined,
+  account,
+}: {
+  code: string;
+  nameMax: number;
+  onJoined: () => Promise<void>;
+  account: RunAccount | null;
+}) {
+  const [name, setName] = useState(account?.displayName ?? "");
   const [seed, setSeed] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  useEffect(() => setSeed(newAvatarSeed()), []);
+  useEffect(() => setSeed(account?.avatarSeed ?? newAvatarSeed()), [account?.avatarSeed]);
 
   async function join(e: React.FormEvent) {
     e.preventDefault();

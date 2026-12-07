@@ -20,7 +20,7 @@ import {
   setRunnerTip,
   settleMove,
 } from "@/modules/runs";
-import { runToken, setRunToken } from "./_lib/session.ts";
+import { currentUser, runToken, setRunToken } from "./_lib/session.ts";
 
 /**
  * Server Actions. Thin: read the form and the run cookie, call the runs block,
@@ -45,6 +45,7 @@ const field = (form: FormData, name: string) => form.get(name) ?? undefined;
 
 export async function createRunAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   let code = "";
+  const user = await currentUser();
   const result = await attempt(async () => {
     const { run, token } = await createRun({
       restaurantName: field(form, "restaurantName"),
@@ -55,7 +56,8 @@ export async function createRunAction(_prev: ActionResult | null, form: FormData
       timeZone: field(form, "timeZone"),
       payMode: field(form, "payMode"),
       estTaxPercent: field(form, "estTaxPercent"),
-    });
+      squadId: field(form, "squadId"),
+    }, new Date(), user ? { userId: user.id } : null);
     await setRunToken(run.shortCode, token, run.expiresAt);
     code = run.shortCode;
   });
@@ -65,7 +67,8 @@ export async function createRunAction(_prev: ActionResult | null, form: FormData
 
 export async function joinRunAction(code: string, input: { displayName: string; avatarSeed: string }): Promise<ActionResult> {
   return attempt(async () => {
-    const { run, token } = await joinRun(code, await runToken(code), input);
+    const user = await currentUser();
+    const { run, token } = await joinRun(code, await runToken(code), input, new Date(), user ? { userId: user.id } : null);
     await setRunToken(run.shortCode, token, run.expiresAt);
   });
 }

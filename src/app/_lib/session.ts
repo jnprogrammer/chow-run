@@ -3,6 +3,8 @@ import { cookies, headers } from "next/headers";
 import { codeFromCookieName, runCookieName } from "@/modules/crew";
 import { platformFromUserAgent, type Platform } from "@/modules/runs";
 import { env } from "@/config/env.ts";
+import { redirect } from "next/navigation";
+import { endSession, SESSION_COOKIE, userForSession, type User } from "@/modules/auth";
 
 /**
  * Guest identity: one HttpOnly cookie per run, named after its join code, holding
@@ -35,4 +37,28 @@ export async function allRunTokens(): Promise<{ code: string; token: string }[]>
 
 export async function requestPlatform(): Promise<Platform> {
   return platformFromUserAgent((await headers()).get("user-agent") ?? "");
+}
+
+// ---------- accounts (optional) ----------
+
+/** The signed-in user on this device, or null. Joining runs never needs one. */
+export async function currentUser(): Promise<User | null> {
+  return userForSession((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+/** For pages that need an account: sends people to sign in and back again. */
+export async function requireUser(next: string): Promise<User> {
+  const user = await currentUser();
+  if (!user) redirect(`/signin?next=${encodeURIComponent(next)}`);
+  return user;
+}
+
+export async function setSessionCookie(token: string, expires: Date): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: env.isProduction, sameSite: "lax", path: "/", expires });
+}
+
+export async function signOutHere(): Promise<void> {
+  const jar = await cookies();
+  await endSession(jar.get(SESSION_COOKIE)?.value);
+  jar.delete(SESSION_COOKIE);
 }

@@ -55,6 +55,9 @@ jobs:
     env:
       DATABASE_URL: postgres://chowrun:chowrun@localhost:5432/chowrun
       CI: true
+      # Sign-in emails are written here so the simulated crew can "open" their links.
+      EMAIL_ADAPTER: outbox
+      EMAIL_OUTBOX_DIR: /tmp/chowrun-outbox
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
