@@ -50,7 +50,7 @@ Rules for interface copy:
   - "read-it-to-the-cashier" mode: big text, one item at a time
 - **"Find it" button:** tap the restaurant name on a run to open the phone's own maps app, searching for that name. The maps app handles directions as usual. Chow Run hands off and steps out of the way (details in OPSEC below).
 - **Lock the run** at the cutoff so orders stop changing while the runner is at the counter.
-- **Payment tracking:** per-person subtotal plus a proportional share of tax and tip, and a paid/unpaid toggle for the runner.
+- **Payments:** automatic per-person shares, one-tap pay buttons, an optional private tip for the runner, and sent/confirmed tracking. See *Payments* below.
 - **Installable PWA:** add to home screen so it feels like an app.
 
 ### v0.2: accounts and squads
@@ -62,7 +62,6 @@ Rules for interface copy:
 - **Notifications:** Web Push for "run started," "cutoff in 10 min," "food's here," and "you owe $X." No SMS cost.
 
 ### v0.3 and later
-- Pay-the-runner deep links (Venmo / Cash App / PayPal) with the amount pre-filled. The app never touches money.
 - Saved restaurant menus with prices, contributed by the squad.
 - Multiple runners or multiple restaurants per run.
 - Recurring runs ("Taco Tuesday").
@@ -95,7 +94,45 @@ This is built for service members, so collect as little as possible.
 - No third-party analytics or ad trackers. If analytics are added, use self-hosted, cookieless tools.
 - Publish a plain-language privacy page.
 
-## 6. Data model (first pass)
+## 6. Payments
+
+**Rule #1: Chow Run never touches money.** It does the maths, hands off to the payment app the crew already uses, and tracks who's settled. That keeps the project clear of payment licensing, fees, fraud liability and storing financial data.
+
+### What each person owes
+1. The runner enters the receipt: **subtotal, tax**, and any **restaurant tip** (e.g. delivery or sit-down; often $0 for pickup).
+2. Each crew member's share = their items + a share of tax and restaurant tip **in proportion to their items**.
+3. Shares are rounded to the cent using the largest-remainder method, so they always add up to the receipt total exactly.
+4. Each person then adds their own **runner tip** on top (see below).
+
+### Runner tip ("thanks for running")
+- A separate line from any restaurant tip, chosen by each person on their own.
+- Quick buttons ($1 / $2 / $5) plus a custom amount. **Defaults to $0.** Nobody is nudged or reminded.
+- **Private:** only the person tipping and the runner see the amount. The crew never sees who tipped what.
+- The runner's own share has no runner tip.
+
+### Paying the runner
+The runner saves the payment handles they accept, and the crew sees a button for each:
+
+| Method | How it works | One tap? |
+|---|---|---|
+| **Venmo** | `https://venmo.com/<user>?txn=pay&amount=<x>&note=<run title>`. Opens Venmo with the amount and note filled in | Yes |
+| **Cash App** | `https://cash.app/$<cashtag>/<x>`. Opens Cash App with the amount filled in (no note) | Yes |
+| **PayPal** | `https://paypal.me/<user>/<x>`. Opens PayPal with the amount filled in | Yes |
+| **Zelle** | No public link format, and Zelle has no standalone app any more; it lives inside each bank's app. Chow Run shows the runner's Zelle email/phone and the amount with **Copy** buttons, and the person sends it from their bank app | No (copy + 2 taps) |
+| **Cash** | Hand it over; the runner marks it received | — |
+
+Payment link formats belong to those companies and can change. Keep them in one small module (`src/modules/payments/links.ts`) with tests, so a format change is a one-line fix.
+
+### Tracking
+- Status per person: **owed → sent → confirmed**. The crew member taps "I sent it"; the runner taps "Got it" to confirm. The runner can also mark cash directly.
+- The runner sees everyone's status; each crew member sees only their own. No public "who still owes" list.
+- Nothing is verified with Venmo, Cash App or banks. It's an honour system between people who know each other, and the app doesn't need anyone's financial accounts.
+
+### Privacy
+- Payment handles are shown only to the crew on runs where that person is the runner.
+- No card numbers, bank details or account logins are ever collected.
+
+## 7. Data model (first pass)
 
 ```
 users            id, email (nullable), display_name, created_at
@@ -113,8 +150,10 @@ runs             id, squad_id (nullable), runner_id, restaurant_id | restaurant_
 crew_members     id, run_id, user_id (nullable), guest_name, guest_token_hash
 order_items      id, crew_member_id, item_name, options, notes, qty, price_cents
 
-payments         id, run_id, crew_member_id, amount_due_cents, status (unpaid|paid),
-                 method (cash|venmo|cashapp|other), marked_paid_at
+payments         id, run_id, crew_member_id, share_cents, runner_tip_cents,
+                 status (owed|sent|confirmed), method (venmo|cashapp|paypal|zelle|cash),
+                 sent_at, confirmed_at
+payment_handles  id, user_id | run_id (guest runner), method, handle
 
 usuals           id, user_id, restaurant_id, items_json
 preferences      id, user_id, kind (allergy|avoid|substitute), value
@@ -126,9 +165,9 @@ push_subs        id, user_id, endpoint, keys_json
 Notes:
 - All money is stored as **integer cents**.
 - `crew_members` lets guests and account holders join a run the same way, which makes "claim my guest orders" a simple update.
-- Tax and tip are split in proportion to each person's subtotal. Rounding leftovers go to the runner's line, so totals always match the receipt.
+- Tax and restaurant tip are split in proportion to each person's items, rounded with the largest-remainder method so shares always match the receipt. Runner tips are stored separately and shown only to the tipper and the runner.
 
-## 7. Architecture: start small, stay modular, scale later
+## 8. Architecture: start small, stay modular, scale later
 
 ### Guiding principles
 1. **One deployable at first** (a *modular monolith*): a single **Next.js** app that serves both the pages and the API, with clear internal modules (`auth`, `squads`, `runs`, `orders`, `payments`, `notifications`). Business logic lives in plain TypeScript modules, not inside page or route files, so any module, or the whole API, can be split into its own service later. Don't split before there's a reason to.
@@ -178,7 +217,7 @@ Notes:
 
 What makes this work: **the app never knows where it's running.** Keep it stateless and configured by env vars, ship it as one image with health checks (`/healthz`, `/readyz`), and each stage is just a hosting change.
 
-## 8. Repo layout (proposed)
+## 9. Repo layout (proposed)
 
 ```
 chow-run/
@@ -200,20 +239,21 @@ chow-run/
 └─ README.md
 ```
 
-## 9. Roadmap
+## 10. Roadmap
 
 | Milestone | Scope | Done when |
 |---|---|---|
 | **M0: scaffolding** | Next.js project, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
 | **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock | A real squad completes a real chow run |
-| **M2: money** | Tax/tip split, paid tracking, receipt-matching totals | Runner gets paid back without doing the maths |
+| **M2: money** | Receipt split, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
 | **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS | Public URL in use |
 | **M4: accounts** | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
 | **M5: notifications** | Web Push | Squad gets pinged when a run starts |
 | **M6: polish** | Pay links, menus, history | — |
 
-## 10. Decisions
+## 11. Decisions
 
+- [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
 ### Still open
@@ -221,4 +261,3 @@ chow-run/
 - [ ] **Domain name.**
 - [ ] **Run data retention period** (30 days suggested).
 - [ ] **Who can start a run in a squad:** anyone, or admins only?
-- [ ] **Tip handling:** split proportionally (default) or evenly?
