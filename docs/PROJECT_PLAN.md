@@ -248,7 +248,7 @@ Block rules live in `src/modules/README.md`.
 
 ## 10. Testing
 
-Three layers, cheapest first.
+Two layers, cheapest first.
 
 ### 1. Unit tests (now)
 Pure logic in each block (receipt split, pay links, identicons, titles, join codes), using Node's built-in test runner. Fast; runs in CI on every push.
@@ -265,8 +265,8 @@ Runs in GitHub Actions on every push against a throwaway Postgres. Deterministic
 
 Also checks OPSEC rules automatically, e.g. no request ever asks for location permission and no image upload exists.
 
-### 3. AI persona stress tests (occasional)
-AI agents with personas (indecisive orderer, typo-prone, late joiner, someone who changes restaurants mid-run) drive the same flows through the browser to find confusing screens and edge cases scripts miss. These cost money per run, so run them by hand before releases, not on every push. Findings become new scripted tests.
+### Future idea (not planned): AI persona testing
+Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a late joiner) could drive the app to find confusing screens that scripts miss. Noted for later only; no work is planned on it.
 
 ## 11. Roadmap
 
