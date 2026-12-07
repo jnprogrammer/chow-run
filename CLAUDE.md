@@ -1,0 +1,70 @@
+# Chow Run: context for Claude
+
+Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordinate group food orders, so the person picking up the food (the **runner**) gets every order right and gets paid back.
+
+- Full design: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). It's the source of truth; read the relevant section before building a feature.
+- Code rules: [src/modules/README.md](src/modules/README.md).
+- **Current task:** [docs/milestones/M1.md](docs/milestones/M1.md).
+
+## Status
+
+- **M0 done** (merged in PR #1): Next.js 16 scaffold, feature blocks, Drizzle schema, Docker, CI, 24 passing unit tests.
+- **M1 next:** start a run, join as crew, add orders, runner's live board, lock. See the brief.
+
+## Hard rules (never break these)
+
+1. **OPSEC:** no photo uploads, no location data, no location permission prompts, no embedded maps or places lookups, no unit names, ranks or base names. Runs are identified by restaurant + date only (or a runner-chosen nickname).
+2. **Chow Run never touches money.** No escrow, no card or bank details. Payments are hand-off links (Venmo / Cash App / PayPal, Zelle copy) plus tracking.
+3. **Avatars are identicons from random seeds**, never from a name or email.
+4. **Dignity in wording:** count orders, never people ("3 orders still open"). Never call people heads, plates, mouths or "the hungry."
+5. **Privacy between crew members:** runner tips, payment status and payment-history warnings are visible only to the person concerned and the runner.
+6. **Never commit secrets.** Config comes from env vars (`src/config/env.ts`); `.env.local` is git-ignored.
+
+## Vocabulary
+
+| Term | Meaning |
+|---|---|
+| Run | One trip to one restaurant |
+| Runner | The person picking up the food |
+| The crew | Everyone with an order on a run, runner included |
+| Orders | What gets counted |
+| Squad | A standing group that does runs together (v0.2) |
+
+Roles belong to a run, not to a person: the same user can be running one run and crew on another.
+
+## Architecture
+
+- **Modular monolith:** one Next.js app (App Router) that serves pages and API, shipped as one Docker image (`output: "standalone"`). Same image runs on Lightsail now, ECS or Kubernetes later. Keep the app stateless.
+- **Feature blocks** in `src/modules/<feature>/`: business logic lives there. `index.ts` is the only public entry point; `schema.ts` holds that block's tables and is re-exported from `src/db/schema.ts`.
+- **Pages and route handlers are thin:** parse input, call a block, render.
+- **Outside services go behind adapters** in `src/adapters/` (email now; push later). Blocks never import a provider SDK.
+- **Database:** PostgreSQL via Drizzle ORM. Money is always integer cents.
+- **Background jobs** go in `src/worker/` (separate process; pg-boss planned).
+
+## Code conventions
+
+- TypeScript strict, `erasableSyntaxOnly` (no enums, no parameter properties) so Node can run `.ts` directly.
+- Relative imports inside `src/modules` use the `.ts` extension (`./split.ts`). Pages may import blocks via `@/modules/<name>`.
+- Unit tests live next to code as `*.test.ts` and use `node:test` + `node:assert/strict`. No test framework.
+- Pure logic stays pure (no DB or network) so it's easy to test.
+
+## Commands
+
+```bash
+npm run dev           # http://localhost:3000
+npm run check         # typecheck + unit tests (run before every commit)
+npm run build
+npm run db:generate   # SQL migrations from the schema
+npm run db:migrate
+docker compose up -d db
+```
+
+## Local dev notes
+
+- On the maintainer's Mac, port 5432 is already taken, so the local database runs on **5433** (`DATABASE_URL=...@localhost:5433/chowrun` in `.env.local`, and `"5433:5432"` in `docker-compose.yml`). Don't commit a local-only port change; if it should become the default, change both files and `.env.example` together.
+- Commit `package-lock.json` after dependency changes.
+
+## Workflow
+
+- Work on a branch, open a pull request, and let CI (typecheck, tests, build) pass before merging.
+- Keep `docs/PROJECT_PLAN.md` in sync when a design decision changes.
