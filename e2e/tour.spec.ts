@@ -32,6 +32,8 @@ async function join_(p: Page, code: string, name: string) {
 }
 
 async function add(p: Page, item: string, price: string, extra: { options?: string; notes?: string; backup?: string } = {}) {
+  const more = p.getByRole("button", { name: "+ Add another item" });
+  if (await more.isVisible()) await more.click();
   const form = p.getByRole("form", { name: "Add an item" });
   await form.getByLabel("Item").fill(item);
   if (extra.options) await form.getByLabel("Size and options").fill(extra.options);

@@ -19,12 +19,14 @@ import { PayButtons } from "./PayButtons.tsx";
 interface Props {
   view: RunView;
   refresh: () => Promise<void>;
+  /** "cutoff": only the unpaid-at-cutoff decision (shown at the top once locked); "rest": everything else. */
+  part?: "all" | "cutoff" | "rest";
 }
 
 type Result = { ok: boolean; error?: string };
 
 /** The runner's side of the money. Only the runner sees this: tips and payment status are private. */
-export function RunnerMoney({ view, refresh }: Props) {
+export function RunnerMoney({ view, refresh, part = "all" }: Props) {
   const money = view.money;
   const board = money.board;
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +43,43 @@ export function RunnerMoney({ view, refresh }: Props) {
   }
 
   const rowsWithOrders = board.rows.filter((r) => r.hasItems);
+
+  const cutoffBanner = (
+    <>
+          {status === "locked" && board.unpaidOrders > 0 ? (
+            <div className="notice card" data-testid="unpaid-at-cutoff">
+              <p style={{ margin: "0 0 8px" }}>
+                <strong>
+                  {board.unpaidOrders} {board.unpaidOrders === 1 ? "order wasn't" : "orders weren't"} paid before the cutoff.
+                </strong>{" "}
+                Drop {board.unpaidOrders === 1 ? "it" : "them"}, or go anyway and settle up after pickup.
+              </p>
+              {confirmDrop ? (
+                <div className="row">
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => {
+                      setConfirmDrop(false);
+                      void act(() => dropUnpaidAction(view.code));
+                    }}
+                  >
+                    Yes, drop unpaid orders
+                  </button>
+                  <button type="button" className="link" onClick={() => setConfirmDrop(false)}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setConfirmDrop(true)}>
+                  Drop unpaid orders
+                </button>
+              )}
+            </div>
+          ) : null}
+    </>
+  );
+  if (part === "cutoff") return cutoffBanner;
 
   return (
     <>
@@ -60,6 +99,8 @@ export function RunnerMoney({ view, refresh }: Props) {
           {error}
         </p>
       ) : null}
+
+      {part === "all" ? cutoffBanner : null}
 
       {money.receipt === null ? (
         <section className="card" data-testid="runner-payments">
@@ -92,19 +133,16 @@ export function RunnerMoney({ view, refresh }: Props) {
           )}
           <ul className="list">
             {rowsWithOrders.map((r) => (
-              <li key={r.id} className="spread" data-testid="pay-row">
-                <span className="row">
+              <li key={r.id} data-testid="pay-row">
+                <div className="row">
                   <Avatar seed={r.avatarSeed} initials={r.initials} size={28} />
-                  <span>
-                    <strong>{r.displayName}</strong>
-                    <br />
-                    <span className="muted small">
-                      {r.estimateCents === null ? "needs prices" : `${formatUsd(r.estimateCents)} est.`}
-                      {r.tipCents ? ` · incl. ${formatUsd(r.tipCents)} tip` : ""}
-                    </span>
+                  <strong>{r.displayName}</strong>
+                  <span className="muted small">
+                    {r.estimateCents === null ? "needs prices" : `${formatUsd(r.estimateCents)} est.`}
+                    {r.tipCents ? ` · incl. ${formatUsd(r.tipCents)} tip` : ""}
                   </span>
-                </span>
-                <span className="row" style={{ gap: 6 }}>
+                </div>
+                <span className="row" style={{ gap: 8, margin: "6px 0 0 40px" }}>
                   {r.payFirst ? <PrepayControls row={r} onConfirm={(cash) => act(() => confirmPrepayAction(view.code, r.id, cash))} /> : <span className="muted small">Pays after</span>}
                   {r.owesNow ? <NudgeButton row={r} onNudge={() => act(() => nudgeAction(view.code, r.id))} /> : null}
                 </span>
@@ -112,37 +150,6 @@ export function RunnerMoney({ view, refresh }: Props) {
             ))}
           </ul>
 
-          {status === "locked" && board.unpaidOrders > 0 ? (
-            <div className="notice" style={{ marginTop: 12 }} data-testid="unpaid-at-cutoff">
-              <p style={{ margin: "0 0 8px" }}>
-                <strong>
-                  {board.unpaidOrders} {board.unpaidOrders === 1 ? "order wasn't" : "orders weren't"} paid before the cutoff.
-                </strong>{" "}
-                Drop {board.unpaidOrders === 1 ? "it" : "them"}, or go anyway and settle up after pickup.
-              </p>
-              {confirmDrop ? (
-                <div className="row">
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => {
-                      setConfirmDrop(false);
-                      void act(() => dropUnpaidAction(view.code));
-                    }}
-                  >
-                    Yes, drop unpaid orders
-                  </button>
-                  <button type="button" className="link" onClick={() => setConfirmDrop(false)}>
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setConfirmDrop(true)}>
-                  Drop unpaid orders
-                </button>
-              )}
-            </div>
-          ) : null}
         </section>
       ) : null}
 
@@ -344,11 +351,11 @@ function ReceiptForm({
       <div className="fields-2">
         <div className="field">
           <label htmlFor="subtotal">Subtotal</label>
-          <input id="subtotal" name="subtotal" inputMode="decimal" defaultValue={dollars(receipt?.subtotalCents)} placeholder="42.17" required />
+          <input id="subtotal" name="subtotal" inputMode="decimal" defaultValue={dollars(receipt?.subtotalCents)} placeholder="0.00" required />
         </div>
         <div className="field">
           <label htmlFor="tax">Tax</label>
-          <input id="tax" name="tax" inputMode="decimal" defaultValue={dollars(receipt?.taxCents)} placeholder="3.37" />
+          <input id="tax" name="tax" inputMode="decimal" defaultValue={dollars(receipt?.taxCents)} placeholder="0.00" />
         </div>
       </div>
       <div className="field">

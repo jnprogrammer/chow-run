@@ -18,6 +18,8 @@ interface Props {
 export function OrderEditor({ code, items, editable, limits, onChange }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // With items already in, the add form folds away so the rest of the page stays close.
+  const [adding, setAdding] = useState(false);
 
   async function remove(id: string) {
     setError(null);
@@ -70,10 +72,28 @@ export function OrderEditor({ code, items, editable, limits, onChange }: Props) 
         </p>
       ) : null}
       {editable && editing === null ? (
-        <div style={{ marginTop: 16 }}>
-          <h3 style={{ fontSize: "1rem", margin: "0 0 10px" }}>{items.length === 0 ? "Add your first item" : "Add another item"}</h3>
-          <ItemForm code={code} limits={limits} onDone={onChange} />
-        </div>
+        items.length > 0 && !adding ? (
+          <button type="button" style={{ marginTop: 12 }} onClick={() => setAdding(true)}>
+            + Add another item
+          </button>
+        ) : (
+          <div style={{ marginTop: 16 }}>
+            <h3 style={{ fontSize: "1rem", margin: "0 0 10px" }}>{items.length === 0 ? "Add your first item" : "Add another item"}</h3>
+            <ItemForm
+              code={code}
+              limits={limits}
+              onDone={async () => {
+                setAdding(false);
+                await onChange();
+              }}
+            />
+            {items.length > 0 ? (
+              <button type="button" className="link small" onClick={() => setAdding(false)}>
+                Cancel
+              </button>
+            ) : null}
+          </div>
+        )
       ) : null}
       {!editable ? <p className="muted small">The run is locked, so orders can&apos;t change now.</p> : null}
     </div>
@@ -181,7 +201,7 @@ function ItemForm({
         </div>
         <div className="field">
           <label htmlFor={`price-${id}`}>
-            Price <span className="muted">(each, optional)</span>
+            Price <span className="muted">(each, from the menu board)</span>
           </label>
           <input id={`price-${id}`} name="price" inputMode="decimal" defaultValue={price} placeholder="5.69" pattern="\$?\d{1,4}(\.\d{1,2})?" />
         </div>

@@ -56,6 +56,8 @@ async function joinAndOrder(p: Page, codeAsTyped: string, name: string, items: {
 }
 
 async function addItem(p: Page, it: { item: string; options?: string; notes?: string; backup?: string; price?: string }) {
+  const more = p.getByRole("button", { name: "+ Add another item" });
+  if (await more.isVisible()) await more.click();
   const form = p.getByRole("form", { name: "Add an item" });
   await form.getByLabel("Item").fill(it.item);
   if (it.options) await form.getByLabel("Size and options").fill(it.options);

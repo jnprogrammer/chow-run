@@ -72,7 +72,11 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh, accou
 
       {open ? <Appeals code={view.code} appeals={board.appeals} run={run} /> : null}
 
-      <RunnerMoney view={view} refresh={refresh} />
+      {locked ? (
+        <RunnerMoney view={view} refresh={refresh} part="cutoff" />
+      ) : (
+        <RunnerMoney view={view} refresh={refresh} />
+      )}
 
       <section className="card" data-testid="consolidated">
         <div className="spread">
@@ -154,6 +158,8 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh, accou
           ))}
         </ul>
       </section>
+
+      {locked ? <RunnerMoney view={view} refresh={refresh} part="rest" /> : null}
 
       {done ? null : (
       <section className="card">

@@ -218,7 +218,7 @@ function TipPicker({ tipCents, onPick }: { tipCents: number; onPick: (tip: strin
         <input
           aria-label="Custom tip"
           inputMode="decimal"
-          placeholder={!isPreset ? formatUsd(tipCents) : "Other amount"}
+          placeholder={!isPreset ? formatUsd(tipCents) : "Other"}
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
           style={{ maxWidth: 140 }}
