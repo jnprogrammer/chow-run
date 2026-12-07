@@ -151,8 +151,10 @@ For a crew member who repeatedly doesn't pay, runners get a heads-up when that p
 - **Facts, not labels:** "2 unpaid runs in the last 60 days." Never words like "deadbeat."
 - **Who sees it:** only the runner of that run, and only within the same squad. The crew never sees it.
 - **What counts:** a share still owed 7 days after the run closed. It **clears as soon as they pay**, and anything older than 60 days drops off.
-- **Runner's choice:** *let them in as normal* or *require pay-first* for that person.
-- **No bans.** The app never blocks anyone from Chow Run. Pay-first keeps everyone in the customer base while protecting the runner's money.
+- **Runner's choice:** *let them in*, *require pay-first*, or *decline them on this run*.
+- **Declining is per run, not a ban.** It applies only to that runner's current run. The person can still join other runs and other runners, and the app never blocks anyone from Chow Run. Pay-first is shown as the suggested middle option.
+- **A dignified message:** a declined person sees a neutral note ("The runner isn't taking your order on this run"). It never mentions their payment history, and the rest of the crew isn't told.
+- A runner can decline anyone on their run, not only people with a warning. It's their time and money.
 - Guests have no history, so runners can set **"pay first for guests"** on a run to close that gap.
 
 ### Privacy
@@ -182,6 +184,7 @@ order_items      id, crew_member_id, item_name, options, notes, qty, price_cents
 payments         id, run_id, crew_member_id, share_cents, runner_tip_cents,
                  status (owed|sent|confirmed), method (venmo|cashapp|paypal|zelle|cash),
                  pay_first (bool), last_nudged_at, sent_at, confirmed_at
+                 -- crew_members also gets: status (joined|declined)
 payment_handles  id, user_id | run_id (guest runner), method, handle
 
 usuals           id, user_id, restaurant_id, items_json
@@ -306,7 +309,7 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 
 - [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
 - [x] **Avatars:** no photos. Browser-generated identicons from a random seed, with reroll.
-- [x] **Non-payers:** factual, runner-only, squad-scoped warning that clears on payment and fades after 60 days. Runners choose "let in" or "pay first." No bans.
+- [x] **Non-payers:** factual, runner-only, squad-scoped warning that clears on payment and fades after 60 days. Runners choose "let in," "pay first," or "decline on this run." No app-wide bans.
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
 ### Still open
