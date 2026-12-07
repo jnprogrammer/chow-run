@@ -224,27 +224,27 @@ Notes:
 
 What makes this work: **the app never knows where it's running.** Keep it stateless and configured by env vars, ship it as one image with health checks (`/healthz`, `/readyz`), and each stage is just a hosting change.
 
-## 9. Repo layout (proposed)
+## 9. Repo layout
 
 ```
 chow-run/
 ├─ src/
-│  ├─ app/            # Next.js pages + API route handlers (thin: call into modules)
-│  ├─ modules/        # business logic: auth, squads, runs, orders, payments, notify
-│  ├─ db/             # Drizzle schema + migrations
-│  └─ worker/         # background job runner (pg-boss)
-├─ public/            # PWA manifest, icons, service worker
-├─ infra/
-│  ├─ compose/        # docker-compose for dev + Stage 0
-│  ├─ tofu/           # IaC for Stage 1+
-│  └─ k8s/            # Helm/Kustomize for Stage 2 (later)
-├─ docs/
-│  └─ PROJECT_PLAN.md
-├─ .github/workflows/
-├─ LICENSE
-├─ CONTRIBUTING.md
-└─ README.md
+│  ├─ app/            # Next.js pages + API routes (thin: call into modules)
+│  ├─ modules/        # feature blocks: runs, crew, orders, payments, avatars, auth
+│  ├─ adapters/       # outside services behind interfaces (email; later push)
+│  ├─ db/             # connection + every block's tables for migrations
+│  ├─ config/         # environment variables
+│  └─ worker/         # background jobs (separate process)
+├─ public/            # PWA icon
+├─ drizzle/           # generated SQL migrations
+├─ infra/             # later: OpenTofu (Stage 1), Helm/Kustomize (Stage 2)
+├─ docs/PROJECT_PLAN.md
+├─ Dockerfile, docker-compose.yml
+├─ .github/workflows/ci.yml
+├─ LICENSE, CONTRIBUTING.md, README.md
 ```
+
+Block rules live in `src/modules/README.md`.
 
 ## 10. Roadmap
 
