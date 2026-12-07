@@ -178,9 +178,12 @@ chow-run/
 | **M5: notifications** | Web Push | Squad gets pinged when a run starts |
 | **M6: polish** | Pay links, menus, history | — |
 
-## 9. Open decisions
+## 9. Decisions
 
-- [ ] **License:** MIT (most permissive) vs. AGPL-3.0 (forks that run it as a service must share their changes).
+- [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
+
+### Still open
+
 - [ ] **Domain name.**
 - [ ] **Run data retention period** (30 days suggested).
 - [ ] **Who can start a run in a squad:** anyone, or admins only?
