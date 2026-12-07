@@ -363,13 +363,13 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 
 | Milestone | Scope | Done when |
 |---|---|---|
-| **M0: scaffolding** | Next.js project, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
-| **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock, Playwright simulated-crew test | The simulated crew test passes in CI, then a real squad completes a real chow run |
-| **M2: money** | Pay-first estimates, receipt split, settle-the-difference, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
-| **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS (kit in `deploy/`, steps in `docs/DEPLOY.md`) | Public URL in use |
-| **M4: accounts** | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
-| **M5: notifications** | Web Push | Squad gets pinged when a run starts |
-| **M6: polish** | Pay links, menus, history | — |
+| **M0: scaffolding** ✅ | Next.js project, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
+| **M1: guest runs** ✅ built | Create run, join by link/code, add/edit orders, runner view, lock, Playwright simulated-crew test | The simulated crew test passes in CI, then a real squad completes a real chow run |
+| **M2: money** ✅ | Pay-first estimates, receipt split, settle-the-difference, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
+| **M3: deploy** 🧰 kit ready | Stage 0 on Lightsail, backups, domain + HTTPS (kit in `deploy/`, steps in `docs/DEPLOY.md`) | Public URL in use |
+| **M4: accounts** ✅ | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
+| **M5: notifications** ✅ | Web Push | Squad gets pinged when a run starts |
+| **M6: polish** ✅ | Pay links, history, phone screenshot tour (menus with prices still to come) | — |
 
 ## 12. Decisions
 
