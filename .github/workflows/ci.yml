@@ -16,11 +16,56 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install
-        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        run: npm ci
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
         run: npm test
       - name: Build
         run: npm run build
+
+  # Simulated crew: a runner and crew members in separate browsers run a whole chow run.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chowrun
+          POSTGRES_PASSWORD: chowrun # throwaway CI database
+          POSTGRES_DB: chowrun
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chowrun -d chowrun"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://chowrun:chowrun@localhost:5432/chowrun
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Migrate
+        run: npm run db:migrate
+      - name: Build
+        run: npm run build
+      - name: Simulated crew run
+        run: npm run e2e
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

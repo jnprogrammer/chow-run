@@ -2,7 +2,7 @@
 
 > An open-source web app that helps a squad coordinate group food orders so the person doing the chow run gets every order right, and gets paid back.
 
-Status: planning · Last updated: 2026-12-06
+Status: M1 built (guest runs) · Last updated: 2026-12-07
 
 ---
 
@@ -21,7 +21,7 @@ People talk about the app in conversation, and that's how it spreads, so the wor
 | **Run** | One trip to one restaurant | "Who's on the McDonald's run?" |
 | **Runner** | The person picking up the food | "I'm running tonight." |
 | **The crew** | Everyone with an order on a run, runner included | "You on the crew for this one?" |
-| **Orders** | What gets counted, totalled and checked off | "I've got fifteen orders." |
+| **Orders** | What gets counted, totalled and checked off. One order is everything one crew member asked for on a run | "I've got fifteen orders." |
 | **Squad** | A standing group that does runs together (v0.2) | "Start a run for the squad." |
 
 Rules for interface copy:

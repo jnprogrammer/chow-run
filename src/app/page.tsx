@@ -1,44 +1,65 @@
-import { Avatar, newAvatarSeed } from "@/modules/avatars";
-import { runTitle } from "@/modules/runs";
-import { splitReceipt, formatUsd } from "@/modules/payments";
+import Link from "next/link";
+import { listMyRuns } from "@/modules/runs";
+import { allRunTokens } from "./_lib/session.ts";
 
-// Placeholder home page for milestone M0: proves the blocks work together.
-// Pages stay thin: they call into src/modules and render.
+// Home: start or join a run, then your active runs. Roles belong to runs, not people:
+// you can be running one run and on the crew of another.
 export const dynamic = "force-dynamic";
 
-const demoCrew = [
-  { id: "a", initials: "JR", itemsCents: 899 },
-  { id: "b", initials: "MK", itemsCents: 1249 },
-  { id: "c", initials: "TS", itemsCents: 650 },
-];
-
-export default function Home() {
-  const title = runTitle({ restaurantName: "McDonald's", date: new Date() });
-  const shares = splitReceipt({
-    itemsCents: Object.fromEntries(demoCrew.map((m) => [m.id, m.itemsCents])),
-    taxCents: 224,
-    restaurantTipCents: 0,
-  });
+export default async function Home({ searchParams }: { searchParams: Promise<{ join?: string }> }) {
+  const { join } = await searchParams;
+  const myRuns = await listMyRuns(await allRunTokens());
 
   return (
     <main>
       <h1>Chow Run</h1>
       <p className="muted">Get the crew&apos;s order right.</p>
 
-      <section className="card">
-        <strong>{title}</strong>
-        <p className="muted">{demoCrew.length} orders · demo data</p>
-        <div className="crew">
-          {demoCrew.map((member) => (
-            <div key={member.id}>
-              <Avatar seed={newAvatarSeed()} initials={member.initials} />
-              <div className="muted">{formatUsd(shares[member.id] ?? 0)}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="stack">
+        <Link href="/new" className="button primary big">
+          Start a run
+        </Link>
 
-      <p className="muted">Scaffold is up. Refresh to reroll the avatars.</p>
+        <form action="/join" method="get" className="card">
+          <label htmlFor="code">Join a run</label>
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            <input
+              id="code"
+              name="code"
+              placeholder="Code, e.g. K7QF3M"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={20}
+              required
+            />
+            <button type="submit">Join</button>
+          </div>
+          {join === "empty" ? <p className="error small" style={{ marginTop: 8 }}>Type the code from the group chat.</p> : null}
+        </form>
+      </div>
+
+      <section>
+        <h2 style={{ marginTop: 24 }}>Your active runs</h2>
+        {myRuns.length === 0 ? (
+          <p className="muted">No runs on this device yet.</p>
+        ) : (
+          <ul className="list card">
+            {myRuns.map((run) => (
+              <li key={run.code}>
+                <Link href={`/r/${run.code}`} className="spread" style={{ textDecoration: "none", color: "inherit" }}>
+                  <span>
+                    <strong>{run.title}</strong>
+                    <br />
+                    <span className="muted small">{run.status === "open" ? "Taking orders" : "Locked"}</span>
+                  </span>
+                  <span className={run.role === "runner" ? "tag solid" : "tag"}>{run.role === "runner" ? "Running" : "Crew"}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }
