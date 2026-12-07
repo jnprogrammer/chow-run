@@ -6,12 +6,13 @@
  * stored, then a session cookie whose hash is stored. The verify page asks for a tap
  * before using the link, because email scanners often open links on their own.
  */
-import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { getDb, type Queryable } from "../../db/client.ts";
 import { getEmailSender } from "../../adapters/email/index.ts";
 import { env } from "../../config/env.ts";
 import { requireText } from "../../lib/input.ts";
-import { newAvatarSeed } from "../avatars/index.ts";
+// Direct file import: the avatars index also exports a .tsx component, which plain Node (the worker) can't load.
+import { newAvatarSeed } from "../avatars/identicon.ts";
 import { magicLinks, sessions, users } from "./schema.ts";
 import {
   hashSecret,
@@ -117,4 +118,10 @@ export async function updateProfile(userId: string, input: { displayName?: unkno
 export async function getUsers(db: Queryable, ids: string[]): Promise<User[]> {
   if (ids.length === 0) return [];
   return db.select().from(users).where(inArray(users.id, ids));
+}
+
+/** Worker cleanup: expired sessions and old sign-in links. */
+export async function purgeAuth(db: Queryable, now = new Date()): Promise<void> {
+  await db.delete(sessions).where(lt(sessions.expiresAt, now));
+  await db.delete(magicLinks).where(lt(magicLinks.expiresAt, new Date(now.getTime() - 24 * 60 * 60_000)));
 }

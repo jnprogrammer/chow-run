@@ -25,6 +25,7 @@ import { listPayments, setHandle, upsertPayment, type PaymentRow } from "../paym
 import { runs } from "./schema.ts";
 import { authorise, RunError, type Run } from "./service.ts";
 import { paysFirst } from "./conflict-rules.ts";
+import { foodsHere, notify } from "../notify/index.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const METHODS: readonly PaymentMethod[] = ["venmo", "cashapp", "paypal", "zelle", "cash"];
@@ -213,6 +214,15 @@ export async function enterReceipt(code: string, token: unknown, raw: { subtotal
       pickedUpAt: run.pickedUpAt ?? now,
     })
     .where(eq(runs.id, run.id));
+  // First time only: "Food's here", with what each person still owes.
+  if (run.status === "locked") {
+    const after = { ...run, receiptSubtotalCents: receipt.subtotalCents, taxCents: receipt.taxCents, restaurantTipCents: receipt.restaurantTipCents };
+    const state = await moneyState(db, after);
+    for (const m of state.members.filter((x) => x.role === "crew")) {
+      const s = state.moneyOf(m.id).settlement;
+      await notify([{ crewMemberId: m.id, userId: m.userId }], foodsHere(run.title, run.shortCode, s?.kind === "top_up" ? s.cents : 0), db);
+    }
+  }
 }
 
 // ---------- settling up ----------

@@ -30,5 +30,17 @@ services:
       db:
         condition: service_healthy
 
+  # Cutoff reminders, auto-lock and data cleanup. Safe to run more than one.
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      DATABASE_URL: postgres://chowrun:chowrun@db:5432/chowrun
+      APP_URL: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

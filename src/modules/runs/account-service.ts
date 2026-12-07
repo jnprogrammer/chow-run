@@ -120,3 +120,28 @@ export async function runSquadId(code: string, now = new Date()): Promise<string
   return run?.squadId ?? null;
 }
 
+
+/**
+ * This browser's spots on runs: from its run cookies, plus (when signed in) every run the
+ * account is on. Used to find which alerts belong to it.
+ */
+export async function memberIdsForDevice(tokens: { code: string; token: string }[], userId: string | null, now = new Date()): Promise<string[]> {
+  const db = getDb();
+  const ids = new Set<string>();
+  for (const { code, token } of tokens.slice(0, 20)) {
+    const run = await findRun(db, code, now);
+    if (!run) continue;
+    const me = await findCrewMemberByToken(db, run.id, token);
+    if (me) ids.add(me.id);
+  }
+  if (userId) for (const m of await listMembershipsForUser(db, userId)) ids.add(m.id);
+  return [...ids];
+}
+
+/** This browser's spot on one run, if any (for "alerts for this run"). */
+export async function memberIdForRun(code: string, token: unknown, now = new Date()): Promise<string | null> {
+  const db = getDb();
+  const run = await findRun(db, code, now);
+  if (!run) return null;
+  return (await findCrewMemberByToken(db, run.id, token))?.id ?? null;
+}

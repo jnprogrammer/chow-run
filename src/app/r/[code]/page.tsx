@@ -5,6 +5,7 @@ import { NAME_MAX } from "@/modules/crew";
 import { ITEM_MAX, NOTES_MAX, QTY_MAX } from "@/modules/orders";
 import { hasUsualFor } from "@/modules/runs";
 import { NEW_MEMBER_NAME } from "@/modules/auth";
+import { pushPublicKey } from "@/modules/notify";
 import { currentUser, requestPlatform, runToken } from "@/app/_lib/session.ts";
 import { RunScreen } from "./RunScreen.tsx";
 
@@ -56,6 +57,7 @@ export default async function RunPage({
       </p>
       <RunScreen
         account={account}
+        pushKey={pushPublicKey()}
         initialView={view}
         started={started === "1"}
         extendByMin={EXTEND_BY_MIN}

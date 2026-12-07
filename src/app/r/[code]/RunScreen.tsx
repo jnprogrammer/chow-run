@@ -11,6 +11,7 @@ import { OrderEditor } from "./OrderEditor.tsx";
 import { RunnerBoard } from "./RunnerBoard.tsx";
 import { CrewMoney } from "./money/CrewMoney.tsx";
 import { DeclinedView } from "./AppealForm.tsx";
+import { AlertsButton } from "@/app/_lib/AlertsButton.tsx";
 import { UsualControls, type RunAccount } from "./UsualControls.tsx";
 
 export interface Limits {
@@ -26,6 +27,8 @@ interface Props {
   extendByMin: number;
   limits: Limits;
   account?: RunAccount | null;
+  /** VAPID public key when push is set up; null hides the alerts button. */
+  pushKey?: string | null;
 }
 
 const STATUS_TEXT: Record<RunView["status"], string> = {
@@ -35,7 +38,7 @@ const STATUS_TEXT: Record<RunView["status"], string> = {
   closed: "closed",
 };
 
-export function RunScreen({ initialView, started, extendByMin, limits, account = null }: Props) {
+export function RunScreen({ initialView, started, extendByMin, limits, account = null, pushKey = null }: Props) {
   const { view, refresh, gone } = useRunView(initialView);
   const now = useNow();
 
@@ -77,6 +80,9 @@ export function RunScreen({ initialView, started, extendByMin, limits, account =
             </>
           ) : null}
         </p>
+        {view.viewer && pushKey && (view.status === "open" || view.status === "locked" || view.status === "picked_up") ? (
+          <AlertsButton publicKey={pushKey} code={view.code} label="Get alerts for this run" />
+        ) : null}
       </header>
 
       {!view.viewer && view.viewerNotice === "declined" ? (

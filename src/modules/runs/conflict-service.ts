@@ -12,6 +12,7 @@ import { authorise, findRun, RunError, type Run } from "./service.ts";
 import { moneyState } from "./money-service.ts";
 import { canNudge, cleanAppeal, warningWindow } from "./conflict-rules.ts";
 import { effectiveStatus } from "./rules.ts";
+import { appealReceived, notify, reminder } from "../notify/index.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,6 +38,8 @@ export async function nudge(code: string, token: unknown, memberId: unknown, now
     throw new RunError("nothing_to_do", "You already sent a reminder today.");
   }
   await upsertPayment(db, run.id, member.id, { lastNudgedAt: now });
+  const owed = money.settlement?.kind === "top_up" ? money.settlement.cents : (money.estimateCents ?? 0);
+  await notify([{ crewMemberId: member.id, userId: member.userId }], reminder(run.title, run.shortCode, owed), db);
 }
 
 /** Runner: not taking this person's order on this run. Not a ban: just this run. */
@@ -93,6 +96,8 @@ export async function sendAppeal(code: string, token: unknown, raw: { note?: unk
     appealTipCents: appeal.tipCents,
     appealedAt: now,
   });
+  const runner = (await listCrewMembers(db, run.id)).find((m) => m.role === "runner");
+  if (runner) await notify([{ crewMemberId: runner.id, userId: runner.userId }], appealReceived(run.title, run.shortCode), db);
 }
 
 /** Runner: accept an appeal. They're back on the run, paying up front, with their pre-tip. */

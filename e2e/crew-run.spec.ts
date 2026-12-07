@@ -310,6 +310,15 @@ test("pay after, pay-first for one person, nudge, decline and appeal", async ({ 
   await expect(runner.page.getByText("Reminded")).toBeVisible();
   await expect(bravo.page.getByTestId("nudge")).toContainText("Reminder from the runner", live);
 
+  // The alert waits in Bravo's inbox (what the service worker fetches after a push), and only Bravo's.
+  const inbox = await (await bravo.page.request.get("/api/notifications")).json();
+  expect(inbox.items.map((i: { title: string }) => i.title)).toContain("Reminder from the runner");
+  expect(inbox.items[0].body).toContain("$13.49");
+  const again = await (await bravo.page.request.get("/api/notifications")).json();
+  expect(again.items).toEqual([]); // delivered once
+  const runnerInbox = await (await runner.page.request.get("/api/notifications")).json();
+  expect(JSON.stringify(runnerInbox)).not.toContain("Reminder from the runner");
+
   // Charlie joins; the runner declines them on this run.
   await joinAndOrder(charlie.page, code, "Charlie Three", [{ item: "Tacos", price: "8.00" }]);
   await runner.page.getByRole("button", { name: "Decline: Charlie Three" }).click({ timeout: 15_000 });
@@ -329,6 +338,8 @@ test("pay after, pay-first for one person, nudge, decline and appeal", async ({ 
   expect(bravoView).not.toContain("Charlie");
 
   await expect(runner.page.getByTestId("appeals")).toContainText("Paying up front, promise", live);
+  const appealAlert = await (await runner.page.request.get("/api/notifications")).json();
+  expect(appealAlert.items.map((i: { title: string }) => i.title)).toContain("Someone appealed");
   await expect(runner.page.getByTestId("appeals")).toContainText("+ $2.00 for your trouble");
   await runner.page.getByRole("button", { name: "Accept appeal from Charlie Three" }).click();
 

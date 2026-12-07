@@ -4,6 +4,8 @@ import { listMyHandles } from "@/modules/payments/server.ts";
 import { listPreferences, listUsuals, PREFERENCE_LABELS } from "@/modules/usuals";
 import { signOutAction } from "@/app/account-actions.ts";
 import { requireUser } from "@/app/_lib/session.ts";
+import { pushPublicKey } from "@/modules/notify";
+import { AlertsButton } from "@/app/_lib/AlertsButton.tsx";
 import { ProfileForm, MyHandles, Preferences, UsualsList } from "./MeForms.tsx";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +42,14 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
               Order history
             </Link>
           </p>
+
+          {pushPublicKey() ? (
+            <section className="card">
+              <h2>Alerts</h2>
+              <p className="muted small">Get a ping when someone in your squad starts a run, at the cutoff, and when food&apos;s here.</p>
+              <AlertsButton publicKey={pushPublicKey()!} label="Turn on alerts on this device" />
+            </section>
+          ) : null}
 
           <MyHandles handles={handles.map((h) => ({ method: h.method, handle: h.handle }))} />
 

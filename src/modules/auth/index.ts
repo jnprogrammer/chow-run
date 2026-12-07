@@ -18,6 +18,7 @@ export {
   endSession,
   updateProfile,
   getUsers,
+  purgeAuth,
   AuthError,
   DISPLAY_NAME_MAX,
   NEW_MEMBER_NAME,
