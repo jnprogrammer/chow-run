@@ -16,7 +16,7 @@ async function shot(p: Page, name: string) {
   await mkdir(OUT, { recursive: true });
   await p.waitForTimeout(300);
   n++;
-  await p.screenshot({ path: join(OUT, `${String(n).padStart(2, "0")}-${name}.png`), fullPage: true });
+  await p.screenshot({ path: join(OUT, `${String(n).padStart(2, "0")}-${name}.jpg`), fullPage: true, type: "jpeg", quality: 55 });
 }
 
 async function phone(browser: Browser, dark = false) {
