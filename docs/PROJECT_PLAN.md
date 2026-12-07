@@ -90,6 +90,13 @@ This is built for service members, so collect as little as possible.
 - Be honest in the privacy page: Apple or Google Maps may record the search on the soldier's own phone, as with any maps search. Chow Run stores none of it.
 - Orders aren't checked against a menu. Crews coordinate themselves ("it's a McDonald's run, order McDonald's"), which keeps the app simple and leaves no location trail.
 - Don't require a `.mil` address. Personal email works.
+- **No photos, ever.** Profile pictures are a real risk: uniform photos can show name tapes, rank, unit patches or recognisable places, and image files can carry hidden GPS data. A leaked squad would hand over a roster of faces. So there are no photo uploads anywhere in the app.
+- **Generated avatars instead (identicons):** each person gets a symmetric pattern of coloured blocks, like GitHub's default avatars.
+  - Drawn as a tiny SVG **in the browser**, with no server work, no image storage and no cost.
+  - Generated from a **random seed**, never from a name or email, so an icon can't be traced back to a person.
+  - A **Reroll** button picks a new random seed until the person likes their icon. Only the seed (a short random string) is saved.
+  - Initials are shown alongside, so the crew can still tell who's who at a glance.
+  - Use a small, well-maintained, permissively licensed library (e.g. Jdenticon or DiceBear's identicon style; check the license of the specific style), or write our own ~50-line generator to avoid a dependency.
 - Runs auto-expire. Purge detailed run data after a set period (e.g. 30 days), keeping only what's needed for "my usual."
 - No third-party analytics or ad trackers. If analytics are added, use self-hosted, cookieless tools.
 - Publish a plain-language privacy page.
@@ -135,7 +142,7 @@ Payment link formats belong to those companies and can change. Keep them in one 
 ## 7. Data model (first pass)
 
 ```
-users            id, email (nullable), display_name, created_at
+users            id, email (nullable), display_name, avatar_seed, created_at
 squads           id, name, invite_code, created_by, created_at
 squad_members    squad_id, user_id, role (admin|member), joined_at
 
@@ -147,7 +154,7 @@ runs             id, squad_id (nullable), runner_id, restaurant_id | restaurant_
                  short_code, status (open|locked|picked_up|closed),
                  cutoff_at, tax_cents, tip_cents, created_at, expires_at
 
-crew_members     id, run_id, user_id (nullable), guest_name, guest_token_hash
+crew_members     id, run_id, user_id (nullable), guest_name, guest_avatar_seed, guest_token_hash
 order_items      id, crew_member_id, item_name, options, notes, qty, price_cents
 
 payments         id, run_id, crew_member_id, share_cents, runner_tip_cents,
@@ -254,6 +261,7 @@ chow-run/
 ## 11. Decisions
 
 - [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
+- [x] **Avatars:** no photos. Browser-generated identicons from a random seed, with reroll.
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
 ### Still open
