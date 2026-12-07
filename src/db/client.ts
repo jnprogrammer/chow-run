@@ -3,7 +3,11 @@ import postgres from "postgres";
 import * as schema from "./schema.ts";
 import { env } from "../config/env.ts";
 
-type Db = ReturnType<typeof drizzle<typeof schema>>;
+export type Db = ReturnType<typeof drizzle<typeof schema>>;
+/** A transaction handle; has the same query methods as Db. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** Either the database or an open transaction, so block functions can join a caller's transaction. */
+export type Queryable = Db | Tx;
 
 let db: Db | undefined;
 

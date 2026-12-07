@@ -1,6 +1,7 @@
 import { pgTable, pgEnum, uuid, text, integer, timestamp } from "drizzle-orm/pg-core";
 
 export const runStatus = pgEnum("run_status", ["open", "locked", "picked_up", "closed"]);
+export const payMode = pgEnum("pay_mode", ["pay_first", "pay_after"]);
 
 /**
  * One trip to one restaurant. OPSEC: no address, coordinates, unit or base.
@@ -14,6 +15,8 @@ export const runs = pgTable("runs", {
   nickname: text("nickname"),
   status: runStatus("status").notNull().default("open"),
   cutoffAt: timestamp("cutoff_at", { withTimezone: true }),
+  payMode: payMode("pay_mode").notNull().default("pay_first"), // used from M2
+  estTaxBps: integer("est_tax_bps").notNull().default(800), // estimated tax in basis points; used from M2
   taxCents: integer("tax_cents").notNull().default(0),
   restaurantTipCents: integer("restaurant_tip_cents").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

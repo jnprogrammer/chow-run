@@ -8,8 +8,9 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 
 ## Status
 
-- **M0 done** (merged in PR #1): Next.js 16 scaffold, feature blocks, Drizzle schema, Docker, CI, 24 passing unit tests.
-- **M1 next:** start a run, join as crew, add orders, runner's live board, lock. See the brief.
+- **M0 done** (merged in PR #1): Next.js 16 scaffold, feature blocks, Drizzle schema, Docker, CI.
+- **M1 built:** start a run, join as crew, add/edit orders, runner's live board, lock, read-it-to-the-cashier, Playwright simulated-crew test in CI. Still to do before M1 counts as done: a real squad completes a real chow run. See the brief's status section.
+- **M2 next:** money (see the plan's Payments section and roadmap).
 
 ## Hard rules (never break these)
 
@@ -47,12 +48,15 @@ Roles belong to a run, not to a person: the same user can be running one run and
 - Relative imports inside `src/modules` use the `.ts` extension (`./split.ts`). Pages may import blocks via `@/modules/<name>`.
 - Unit tests live next to code as `*.test.ts` and use `node:test` + `node:assert/strict`. No test framework.
 - Pure logic stays pure (no DB or network) so it's easy to test.
+- Client components import only **types** from `runs`, `crew` and `orders` (they contain database code). See rule 8 in `src/modules/README.md`.
+- Schema change? Edit the block's `schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
 
 ## Commands
 
 ```bash
 npm run dev           # http://localhost:3000
 npm run check         # typecheck + unit tests (run before every commit)
+npm run e2e           # Playwright simulated crew (needs the database up and migrated)
 npm run build
 npm run db:generate   # SQL migrations from the schema
 npm run db:migrate

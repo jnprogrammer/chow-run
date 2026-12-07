@@ -1,0 +1,194 @@
+"use client";
+
+import { useState } from "react";
+import type { ViewItem } from "@/modules/runs";
+import { formatUsd } from "@/modules/payments";
+import { removeItemAction, saveItemAction } from "@/app/actions.ts";
+import type { Limits } from "./RunScreen.tsx";
+
+interface Props {
+  code: string;
+  items: ViewItem[];
+  editable: boolean;
+  limits: Limits;
+  onChange: () => Promise<void>;
+}
+
+/** Your own items on a run: add, edit and remove until the run locks. */
+export function OrderEditor({ code, items, editable, limits, onChange }: Props) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove(id: string) {
+    setError(null);
+    const result = await removeItemAction(code, id);
+    if (!result.ok) setError(result.error);
+    await onChange();
+  }
+
+  return (
+    <div>
+      {items.length === 0 ? (
+        <p className="muted">{editable ? "Nothing yet." : "No items on this order."}</p>
+      ) : (
+        <ul className="list" data-testid="my-items">
+          {items.map((item) =>
+            editing === item.id && editable ? (
+              <li key={item.id}>
+                <ItemForm
+                  code={code}
+                  item={item}
+                  limits={limits}
+                  onDone={async () => {
+                    setEditing(null);
+                    await onChange();
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              </li>
+            ) : (
+              <li key={item.id} className="spread" data-testid="my-item">
+                <ItemSummary item={item} />
+                {editable ? (
+                  <span className="row" style={{ gap: 0, flexWrap: "nowrap" }}>
+                    <button type="button" className="link" onClick={() => setEditing(item.id)} aria-label={`Edit ${item.itemName}`}>
+                      Edit
+                    </button>
+                    <button type="button" className="link" onClick={() => remove(item.id)} aria-label={`Remove ${item.itemName}`}>
+                      Remove
+                    </button>
+                  </span>
+                ) : null}
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {editable && editing === null ? (
+        <div style={{ marginTop: 16 }}>
+          <h3 style={{ fontSize: "1rem", margin: "0 0 10px" }}>{items.length === 0 ? "Add your first item" : "Add another item"}</h3>
+          <ItemForm code={code} limits={limits} onDone={onChange} />
+        </div>
+      ) : null}
+      {!editable ? <p className="muted small">The run is locked, so orders can&apos;t change now.</p> : null}
+    </div>
+  );
+}
+
+export function ItemSummary({ item }: { item: ViewItem }) {
+  return (
+    <span>
+      <strong>
+        {item.qty}× {item.itemName}
+      </strong>
+      {item.options ? ` (${item.options})` : ""}
+      {item.priceCents !== null ? <span className="muted"> · {formatUsd(item.priceCents * item.qty)}</span> : null}
+      {item.notes ? (
+        <>
+          <br />
+          <span className="small">{item.notes}</span>
+        </>
+      ) : null}
+      {item.backupChoice ? (
+        <>
+          <br />
+          <span className="muted small">If none: {item.backupChoice}</span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+function ItemForm({
+  code,
+  item,
+  limits,
+  onDone,
+  onCancel,
+}: {
+  code: string;
+  item?: ViewItem;
+  limits: Limits;
+  onDone: () => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const id = item?.id ?? "new";
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries([...new FormData(form).entries()].map(([k, v]) => [k, String(v)]));
+    setPending(true);
+    setError(null);
+    const result = await saveItemAction(code, data, item?.id);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    if (!item) form.reset();
+    await onDone();
+  }
+
+  const price = item?.priceCents != null ? (item.priceCents / 100).toFixed(2) : "";
+  return (
+    <form onSubmit={submit} aria-label={item ? `Edit ${item.itemName}` : "Add an item"}>
+      <div className="field">
+        <label htmlFor={`itemName-${id}`}>Item</label>
+        <input id={`itemName-${id}`} name="itemName" defaultValue={item?.itemName} maxLength={limits.item} placeholder="#2 combo" required />
+      </div>
+      <div className="field">
+        <label htmlFor={`options-${id}`}>
+          Size and options <span className="muted">(optional)</span>
+        </label>
+        <input id={`options-${id}`} name="options" defaultValue={item?.options ?? ""} maxLength={limits.item} placeholder="Large, Dr Pepper" />
+      </div>
+      <div className="field">
+        <label htmlFor={`notes-${id}`}>
+          Notes <span className="muted">(optional)</span>
+        </label>
+        <input id={`notes-${id}`} name="notes" defaultValue={item?.notes ?? ""} maxLength={limits.notes} placeholder="No pickles" />
+      </div>
+      <div className="field">
+        <label htmlFor={`backupChoice-${id}`}>
+          Backup choice <span className="muted">(if they&apos;re out)</span>
+        </label>
+        <input id={`backupChoice-${id}`} name="backupChoice" defaultValue={item?.backupChoice ?? ""} maxLength={limits.item} placeholder="A sundae" />
+      </div>
+      <div className="fields-2">
+        <div className="field">
+          <label htmlFor={`qty-${id}`}>Qty</label>
+          <input id={`qty-${id}`} name="qty" type="number" inputMode="numeric" min={1} max={limits.qty} defaultValue={item?.qty ?? 1} />
+        </div>
+        <div className="field">
+          <label htmlFor={`price-${id}`}>
+            Price <span className="muted">(each, optional)</span>
+          </label>
+          <input id={`price-${id}`} name="price" inputMode="decimal" defaultValue={price} placeholder="5.69" pattern="\$?\d{1,4}(\.\d{1,2})?" />
+        </div>
+      </div>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="row">
+        <button type="submit" className="primary" disabled={pending}>
+          {item ? "Save" : "Add to my order"}
+        </button>
+        {onCancel ? (
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}

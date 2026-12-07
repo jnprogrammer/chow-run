@@ -21,7 +21,10 @@ Or run everything in containers: `docker compose up --build`.
 
 ```bash
 npm run check                # typecheck + unit tests
+npm run e2e                  # simulated crew run in real browsers (database up and migrated)
 ```
+
+The first time you run `npm run e2e`, install the browser with `npx playwright install chromium`.
 
 ## How the code is organised
 

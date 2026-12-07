@@ -1,0 +1,135 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { RunView } from "@/modules/runs";
+import { initials, newAvatarSeed } from "@/modules/avatars";
+import { joinRunAction } from "@/app/actions.ts";
+import { AvatarPicker } from "@/app/_lib/AvatarPicker.tsx";
+import { cutoffText, useNow, useRunView } from "./useRunView.ts";
+import { OrderEditor } from "./OrderEditor.tsx";
+import { RunnerBoard } from "./RunnerBoard.tsx";
+
+export interface Limits {
+  name: number;
+  item: number;
+  notes: number;
+  qty: number;
+}
+
+interface Props {
+  initialView: RunView;
+  started: boolean;
+  extendByMin: number;
+  limits: Limits;
+}
+
+export function RunScreen({ initialView, started, extendByMin, limits }: Props) {
+  const { view, refresh, gone } = useRunView(initialView);
+  const now = useNow();
+
+  // When the countdown reaches zero, fetch at once so the lock shows straight away.
+  const passed = view.status === "open" && view.cutoffAt !== null && new Date(view.cutoffAt).getTime() <= now.getTime();
+  useEffect(() => {
+    if (passed) void refresh();
+  }, [passed, refresh]);
+
+  if (gone) {
+    return (
+      <>
+        <h1>This run has ended</h1>
+        <Link href="/" className="button">
+          Home
+        </Link>
+      </>
+    );
+  }
+
+  const open = view.status === "open";
+  return (
+    <>
+      <header style={{ marginBottom: 8 }}>
+        <div className="spread">
+          <h1 style={{ fontSize: "1.6rem" }} data-testid="run-title">
+            {view.title}
+          </h1>
+          {view.viewer ? <span className={view.viewer.role === "runner" ? "tag solid" : "tag"}>{view.viewer.role === "runner" ? "Running" : "Crew"}</span> : null}
+        </div>
+        <p className="muted" data-testid="run-status">
+          {view.orderCountLabel} · {open ? cutoffText(view.cutoffAt, now) : "locked"}
+          {view.findItUrl ? (
+            <>
+              {" · "}
+              <a href={view.findItUrl} rel="noreferrer">
+                Find it
+              </a>
+            </>
+          ) : null}
+        </p>
+      </header>
+
+      {!view.viewer ? (
+        open ? (
+          <JoinForm code={view.code} nameMax={limits.name} onJoined={refresh} />
+        ) : (
+          <p className="card">This run is locked, so it isn&apos;t taking new orders. Catch the next one.</p>
+        )
+      ) : view.viewer.role === "runner" ? (
+        <RunnerBoard view={view} started={started} extendByMin={extendByMin} limits={limits} refresh={refresh} />
+      ) : (
+        <section className="card">
+          <h2>Your order</h2>
+          <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
+          {open ? <p className="muted small">You can change your order until the cutoff.</p> : null}
+        </section>
+      )}
+    </>
+  );
+}
+
+function JoinForm({ code, nameMax, onJoined }: { code: string; nameMax: number; onJoined: () => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [seed, setSeed] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  useEffect(() => setSeed(newAvatarSeed()), []);
+
+  async function join(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    setError(null);
+    const result = await joinRunAction(code, { displayName: name, avatarSeed: seed });
+    if (result.ok) await onJoined();
+    else setError(result.error);
+    setPending(false);
+  }
+
+  return (
+    <form onSubmit={join} className="card">
+      <h2>Join the crew</h2>
+      <div className="field">
+        <label htmlFor="displayName">Your name</label>
+        <input
+          id="displayName"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={nameMax}
+          placeholder="A nickname is fine"
+          autoComplete="nickname"
+          required
+        />
+      </div>
+      <div className="field">
+        <AvatarPicker seed={seed} onChange={setSeed} initials={initials(name)} />
+      </div>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" className="primary big" disabled={pending}>
+        {pending ? "Joining…" : "Join"}
+      </button>
+    </form>
+  );
+}

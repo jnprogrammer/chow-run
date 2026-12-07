@@ -9,8 +9,10 @@ See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the plan.
 cp .env.example .env.local
 docker compose up -d db
 npm install
+npm run db:migrate # create the tables
 npm run dev        # http://localhost:3000
-npm run check      # typecheck + tests
+npm run check      # typecheck + unit tests
+npm run e2e        # simulated crew run in real browsers
 ```
 
 The code is organised as feature blocks; see [src/modules/README.md](src/modules/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
