@@ -67,3 +67,12 @@ test("money moves happen at the right stage, by the right person", () => {
   assert.equal(denialFor("handles", null, "open"), "not_on_run");
   assert.equal(denialFor("handles", "crew", "closed"), "wrong_stage");
 });
+
+test("conflict tools are the runner's, at the right stage", () => {
+  assert.equal(denialFor("nudge", "runner", "picked_up"), null);
+  assert.equal(denialFor("nudge", "crew", "open"), "runner_only");
+  assert.equal(denialFor("decline", "runner", "open"), null);
+  assert.equal(denialFor("decline", "runner", "picked_up"), "wrong_stage");
+  assert.equal(denialFor("accept_appeal", "runner", "locked"), "wrong_stage");
+  assert.equal(denialFor("member_pay_first", "runner", "locked"), null);
+});

@@ -3,8 +3,15 @@
 import { redirect } from "next/navigation";
 import { InputError } from "@/lib/input.ts";
 import {
+  acceptAppeal,
+  acknowledgeWarning,
   closeRun,
   confirmPrepay,
+  declineMember,
+  nudge,
+  sendAppeal,
+  setGuestsPayFirst,
+  setMemberPayFirst,
   createRun,
   dropUnpaidOrders,
   enterReceipt,
@@ -57,6 +64,7 @@ export async function createRunAction(_prev: ActionResult | null, form: FormData
       payMode: field(form, "payMode"),
       estTaxPercent: field(form, "estTaxPercent"),
       squadId: field(form, "squadId"),
+      payFirstGuests: field(form, "payFirstGuests"),
     }, new Date(), user ? { userId: user.id } : null);
     await setRunToken(run.shortCode, token, run.expiresAt);
     code = run.shortCode;
@@ -131,3 +139,32 @@ export async function closeRunAction(code: string): Promise<ActionResult> {
   return attempt(async () => closeRun(code, await runToken(code)));
 }
 
+// ---------- when things go wrong ----------
+
+export async function nudgeAction(code: string, memberId: string): Promise<ActionResult> {
+  return attempt(async () => nudge(code, await runToken(code), memberId));
+}
+
+export async function declineAction(code: string, memberId: string): Promise<ActionResult> {
+  return attempt(async () => declineMember(code, await runToken(code), memberId));
+}
+
+export async function memberPayFirstAction(code: string, memberId: string, on: boolean): Promise<ActionResult> {
+  return attempt(async () => setMemberPayFirst(code, await runToken(code), memberId, on));
+}
+
+export async function guestsPayFirstAction(code: string, on: boolean): Promise<ActionResult> {
+  return attempt(async () => setGuestsPayFirst(code, await runToken(code), on));
+}
+
+export async function letInAction(code: string, memberId: string): Promise<ActionResult> {
+  return attempt(async () => acknowledgeWarning(code, await runToken(code), memberId));
+}
+
+export async function appealAction(code: string, appeal: { note: string; tip: string }): Promise<ActionResult> {
+  return attempt(async () => sendAppeal(code, await runToken(code), appeal));
+}
+
+export async function acceptAppealAction(code: string, memberId: string): Promise<ActionResult> {
+  return attempt(async () => acceptAppeal(code, await runToken(code), memberId));
+}

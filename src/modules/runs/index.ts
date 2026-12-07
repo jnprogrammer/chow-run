@@ -22,7 +22,6 @@ export {
   removeOrderItem,
   lockRun,
   extendCutoff,
-  getRunView,
   listMyRuns,
   RunError,
   RESTAURANT_MAX,
@@ -56,3 +55,15 @@ export {
   type SquadRun,
   type HistoryEntry,
 } from "./account-service.ts";
+export { getRunView } from "./view-service.ts";
+export {
+  nudge,
+  declineMember,
+  setMemberPayFirst,
+  setGuestsPayFirst,
+  acknowledgeWarning,
+  sendAppeal,
+  acceptAppeal,
+} from "./conflict-service.ts";
+export { warningLabel, canNudge, APPEAL_NOTE_MAX, NUDGE_EVERY_HOURS } from "./conflict-rules.ts";
+export type { BoardAppeal } from "./view.ts";

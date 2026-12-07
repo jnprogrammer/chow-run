@@ -96,3 +96,21 @@ test("refund buttons go to the crew member's own handles", () => {
   assert.equal(alpha.settlement?.kind, "refund");
   assert.deepEqual(alpha.refundOptions.map((o) => o.method), ["cashapp", "cash"]);
 });
+
+test("pay-after runs: people asked to pay first get the prepay flow", () => {
+  const data = {
+    ...base,
+    payMode: "pay_after" as const,
+    payments: [],
+    members: base.members.map((m) => (m.id === "b" ? { ...m, payFirst: true } : { ...m, payFirst: false })),
+  };
+  const bravo = buildMoneyView(data, "b").mine!;
+  assert.equal(bravo.payFirst, true);
+  assert.equal(bravo.payNowReason, "prepay");
+  const alpha = buildMoneyView(data, "a").mine!;
+  assert.equal(alpha.payFirst, false);
+  assert.equal(alpha.payNowCents, null);
+  const board = buildMoneyView(data, "r").board!;
+  assert.equal(board.unpaidOrders, 1);
+  assert.deepEqual(board.rows.map((r) => [r.displayName, r.owesNow]), [["Alpha", false], ["Bravo", true]]);
+});

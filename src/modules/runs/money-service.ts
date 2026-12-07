@@ -24,6 +24,7 @@ import {
 import { listPayments, setHandle, upsertPayment, type PaymentRow } from "../payments/server.ts";
 import { runs } from "./schema.ts";
 import { authorise, RunError, type Run } from "./service.ts";
+import { paysFirst } from "./conflict-rules.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const METHODS: readonly PaymentMethod[] = ["venmo", "cashapp", "paypal", "zelle", "cash"];
@@ -39,7 +40,7 @@ function inputError(field: string, e: unknown): InputError {
 }
 
 /** Everything needed to work out who owes what on this run right now. */
-async function moneyState(db: Queryable, run: Run) {
+export async function moneyState(db: Queryable, run: Run) {
   const members = (await listCrewMembers(db, run.id)).filter((m) => m.status === "joined");
   const items = await listItemsForMembers(db, members.map((m) => m.id));
   const payments = await listPayments(db, run.id);
@@ -51,19 +52,23 @@ async function moneyState(db: Queryable, run: Run) {
       : { subtotalCents: run.receiptSubtotalCents, taxCents: run.taxCents, restaurantTipCents: run.restaurantTipCents };
   const shares = receipt ? sharesFromReceipt(Object.fromEntries(itemsByMember), receipt) : null;
   const paymentOf = (id: string): PaymentRow | undefined => payments.find((p) => p.crewMemberId === id);
+  const paysFirstOf = (id: string) => {
+    const m = members.find((x) => x.id === id);
+    return paysFirst({ payMode: run.payMode, payFirstGuests: run.payFirstGuests, memberPayFirst: m?.payFirst ?? false, isGuest: !m?.userId });
+  };
   const moneyOf = (id: string) => {
     const p = paymentOf(id);
     return memberMoney({
       items: itemsByMember.get(id) ?? [],
       estTaxBps: run.estTaxBps,
       tipCents: p?.runnerTipCents ?? 0,
-      prepayStatus: run.payMode === "pay_first" ? (p?.status ?? "owed") : "owed",
+      prepayStatus: paysFirstOf(id) ? (p?.status ?? "owed") : "owed",
       prepaidCents: p?.prepaidCents ?? 0,
       shareCents: shares ? (shares[id] ?? 0) : null,
       settlementStatus: p?.settlementStatus ?? "open",
     });
   };
-  return { members, itemsByMember, payments, paymentOf, moneyOf };
+  return { members, itemsByMember, payments, paymentOf, moneyOf, paysFirstOf };
 }
 
 // ---------- handles ----------
@@ -101,8 +106,8 @@ export async function setRunnerTip(code: string, token: unknown, tip: unknown, n
 export async function markPrepaySent(code: string, token: unknown, method: unknown, now = new Date()): Promise<void> {
   const db = getDb();
   const { run, me } = await authorise(db, code, token, "prepay", now);
-  if (run.payMode !== "pay_first") throw new RunError("wrong_stage", "On this run, everyone pays after pickup.");
   const state = await moneyState(db, run);
+  if (!state.paysFirstOf(me!.id)) throw new RunError("wrong_stage", "On this run, you pay after pickup.");
   const money = state.moneyOf(me!.id);
   if (money.prepayStatus !== "owed") return; // already sent: nothing to do
   if (money.estimateCents === null) throw new RunError("needs_prices", "Add a price to every item first, so the runner knows what to expect.");
@@ -142,10 +147,13 @@ export async function confirmPrepay(code: string, token: unknown, memberId: unkn
 export async function dropUnpaidOrders(code: string, token: unknown, now = new Date()): Promise<number> {
   const db = getDb();
   const { run } = await authorise(db, code, token, "drop_unpaid", now);
-  if (run.payMode !== "pay_first") return 0;
   const state = await moneyState(db, run);
   const unpaid = state.members.filter(
-    (m) => m.role === "crew" && (state.itemsByMember.get(m.id)?.length ?? 0) > 0 && state.moneyOf(m.id).prepayStatus === "owed",
+    (m) =>
+      m.role === "crew" &&
+      state.paysFirstOf(m.id) &&
+      (state.itemsByMember.get(m.id)?.length ?? 0) > 0 &&
+      state.moneyOf(m.id).prepayStatus === "owed",
   );
   await setCrewStatus(db, run.id, unpaid.map((m) => m.id), "dropped");
   return unpaid.length;

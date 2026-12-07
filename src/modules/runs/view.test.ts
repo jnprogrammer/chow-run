@@ -69,7 +69,44 @@ test("someone taken off the run sees a notice, not the board", () => {
   assert.equal(view.viewer, null);
   assert.equal(view.viewerNotice, "declined");
   assert.equal(view.board, null);
-  assert.ok(!JSON.stringify(view).includes("Secret"));
+  // They still see their own order (for an appeal), but nobody else's.
+  assert.deepEqual(view.myItems.map((i) => i.itemName), ["Secret"]);
+  assert.equal(view.appeal?.status, "none");
+  assert.ok(!JSON.stringify(view).includes("Alpha"));
+});
+
+test("payment warnings and appeals reach the runner only", () => {
+  const conflict: RunData = {
+    ...data,
+    run: { ...data.run, payMode: "pay_after", payFirstGuests: true },
+    members: data.members.map((m) =>
+      m.id === "a"
+        ? { ...m, unpaidRuns: 2, isGuest: false }
+        : m.id === "d"
+          ? { ...m, appeal: { status: "pending" as const, note: "Paying up front + $3", tipCents: 300 } }
+          : m,
+    ),
+  };
+  const runner = buildRunView(conflict, "r", now, "other");
+  const alpha = runner.board!.members.find((m) => m.id === "a")!;
+  assert.equal(alpha.warning, "2 unpaid runs in the last 60 days");
+  assert.equal(alpha.payFirst, false); // has an account, so "guests pay first" doesn't apply
+  assert.equal(runner.board!.members.find((m) => m.id === "b")!.payFirst, true); // a guest
+  assert.equal(runner.board!.appeals.length, 1);
+  assert.equal(runner.board!.appeals[0]!.note, "Paying up front + $3");
+  assert.equal(runner.board!.appeals[0]!.tipCents, 300);
+
+  const crew = JSON.stringify(buildRunView(conflict, "b", now, "other"));
+  assert.ok(!crew.includes("unpaid runs"));
+  assert.ok(!crew.includes("Paying up front"));
+
+  const acked = buildRunView(
+    { ...conflict, members: conflict.members.map((m) => (m.id === "a" ? { ...m, warningAck: true } : m)) },
+    "r",
+    now,
+    "other",
+  );
+  assert.equal(acked.board!.members.find((m) => m.id === "a")!.warning, null);
 });
 
 test("every viewer gets a money view, private to them", () => {

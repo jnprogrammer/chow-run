@@ -7,6 +7,7 @@ import { extendCutoffAction, lockRunAction, markPickupAction } from "@/app/actio
 import type { ViewItem } from "@/modules/runs";
 import { RunnerMoney } from "./money/RunnerMoney.tsx";
 import { UsualControls, type RunAccount } from "./UsualControls.tsx";
+import { Appeals, MemberControls } from "./ConflictControls.tsx";
 import { OrderEditor, ItemSummary } from "./OrderEditor.tsx";
 import { ShareCard } from "./ShareCard.tsx";
 import { CashierMode } from "./CashierMode.tsx";
@@ -69,6 +70,8 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh, accou
         </p>
       ) : null}
 
+      {open ? <Appeals code={view.code} appeals={board.appeals} run={run} /> : null}
+
       <RunnerMoney view={view} refresh={refresh} />
 
       <section className="card" data-testid="consolidated">
@@ -119,6 +122,9 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh, accou
                 <strong>{m.displayName}</strong>
                 {m.role === "runner" ? <span className="tag">Runner</span> : null}
               </div>
+              {m.role === "crew" && (open || locked) ? (
+                <MemberControls code={view.code} member={m} payAfterRun={view.money.payMode === "pay_after"} run={run} />
+              ) : null}
               {m.preferences.length > 0 ? (
                 <p className="small" style={{ margin: "4px 0 0 40px" }} data-testid="member-preferences">
                   {m.preferences.map((p, i) => (

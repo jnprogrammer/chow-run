@@ -28,6 +28,14 @@ export function CrewMoney({ view, refresh }: Props) {
     await refresh();
   }
 
+  const nudged = mine.nudgedAt !== null && (mine.payNowCents ?? 0) > 0;
+  const nudgeBanner = nudged ? (
+    <p className="notice" data-testid="nudge">
+      <strong>Reminder from the runner:</strong> {mine.payNowReason === "top_up" ? "your top-up" : "your order"} for {view.title} is{" "}
+      {formatUsd(mine.payNowCents ?? 0)}.
+    </p>
+  ) : null;
+
   const errorLine = error ? (
     <p className="error" role="alert">
       {error}
@@ -39,6 +47,7 @@ export function CrewMoney({ view, refresh }: Props) {
     return (
       <section className="card" data-testid="crew-money">
         <h2>Pay the runner</h2>
+        {nudgeBanner}
         {view.myItems.length === 0 ? (
           <p className="muted">Add your order first.</p>
         ) : (
@@ -46,7 +55,7 @@ export function CrewMoney({ view, refresh }: Props) {
             <dl className="totals">
               <dt>Your items</dt>
               <dd>{mine.missingPrices ? "add prices" : formatUsd(mine.itemsCents)}</dd>
-              {money.payMode === "pay_first" ? (
+              {mine.payFirst ? (
                 <>
                   <dt>Estimated tax ({money.estTaxPercent}%)</dt>
                   <dd>{mine.estimateCents === null ? "–" : formatUsd(mine.estimateCents - mine.itemsCents - mine.tipCents)}</dd>
@@ -54,7 +63,7 @@ export function CrewMoney({ view, refresh }: Props) {
               ) : null}
               <dt>Runner tip</dt>
               <dd>{formatUsd(mine.tipCents)}</dd>
-              {money.payMode === "pay_first" ? (
+              {mine.payFirst ? (
                 <>
                   <dt>
                     <strong>Estimated total</strong>
@@ -73,8 +82,8 @@ export function CrewMoney({ view, refresh }: Props) {
 
         {canTip && view.myItems.length > 0 ? <TipPicker tipCents={mine.tipCents} onPick={(tip) => act(() => setTipAction(view.code, tip))} /> : null}
 
-        {money.payMode === "pay_after" ? (
-          <p className="muted small">On this run, everyone pays after pickup, once the runner enters the receipt.</p>
+        {!mine.payFirst ? (
+          <p className="muted small">On this run, you pay after pickup, once the runner enters the receipt.</p>
         ) : mine.prepayStatus === "confirmed" ? (
           <p className="ok" data-testid="prepay-status">
             Paid {formatUsd(mine.paidCents)} ✓ The runner got it.
@@ -106,6 +115,7 @@ export function CrewMoney({ view, refresh }: Props) {
   return (
     <section className="card" data-testid="crew-money">
       <h2>Settle up</h2>
+      {nudgeBanner}
       {changed.length > 0 ? (
         <div className="notice" data-testid="pickup-changes">
           <strong>Heads-up from the counter:</strong>

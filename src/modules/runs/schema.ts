@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, uuid, text, integer, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, text, integer, timestamp, index, boolean } from "drizzle-orm/pg-core";
 import { squads } from "../squads/schema.ts";
 
 export const runStatus = pgEnum("run_status", ["open", "locked", "picked_up", "closed"]);
@@ -19,7 +19,8 @@ export const runs = pgTable(
   nickname: text("nickname"),
   status: runStatus("status").notNull().default("open"),
   cutoffAt: timestamp("cutoff_at", { withTimezone: true }),
-  payMode: payMode("pay_mode").notNull().default("pay_first"), // used from M2
+  payMode: payMode("pay_mode").notNull().default("pay_first"),
+  payFirstGuests: boolean("pay_first_guests").notNull().default(false), // pay-after runs: guests still pay up front
   estTaxBps: integer("est_tax_bps").notNull().default(800), // estimated tax in basis points; used from M2
   taxCents: integer("tax_cents").notNull().default(0),
   restaurantTipCents: integer("restaurant_tip_cents").notNull().default(0),

@@ -31,6 +31,7 @@ export interface MoneyPaymentRow {
   method: PaymentMethod | null;
   settlementStatus: SettlementStatus;
   settlementMethod: PaymentMethod | null;
+  lastNudgedAt?: Date | null;
 }
 
 export interface MoneyHandleRow {
@@ -44,7 +45,8 @@ export interface MoneyData {
   payMode: PayMode;
   estTaxBps: number;
   receipt: Receipt | null;
-  members: { id: string; role: CrewRole; displayName: string; initials: string; avatarSeed: string }[];
+  /** payFirst: this person pays up front (pay-first run, or asked to on a pay-after run). Defaults to the run's mode. */
+  members: { id: string; role: CrewRole; displayName: string; initials: string; avatarSeed: string; payFirst?: boolean }[];
   itemsByMember: Map<string, CostedItem[]>;
   payments: MoneyPaymentRow[];
   handles: MoneyHandleRow[];
@@ -58,6 +60,10 @@ export interface MyMoney extends MemberMoney {
   method: PaymentMethod | null;
   /** Where the runner should send a refund to you. Only you and the runner see these. */
   myHandles: { method: PaymentMethod; handle: string }[];
+  /** You pay up front on this run. */
+  payFirst: boolean;
+  /** When the runner last sent you a reminder (ISO), if ever. */
+  nudgedAt: string | null;
 }
 
 export interface MoneyRow extends MemberMoney {
@@ -69,6 +75,10 @@ export interface MoneyRow extends MemberMoney {
   method: PaymentMethod | null;
   /** Buttons for sending this person their refund (their handles + cash). */
   refundOptions: PayOption[];
+  payFirst: boolean;
+  /** Something is owed to the runner right now (a nudge would make sense). */
+  owesNow: boolean;
+  nudgedAt: string | null;
 }
 
 export interface MoneyView {
@@ -112,13 +122,14 @@ export function buildMoneyView(data: MoneyData, viewerId: string | null): MoneyV
     data.handles.filter((h) => h.crewMemberId === id).map(({ method, handle }) => ({ method, handle }));
   const runnerHandles = handlesOf(runner?.id);
 
+  const payFirstOf = (id: string) => data.members.find((m) => m.id === id)?.payFirst ?? data.payMode === "pay_first";
   const moneyFor = (id: string): MemberMoney => {
     const p = paymentFor(id);
     return memberMoney({
       items: data.itemsByMember.get(id) ?? [],
       estTaxBps: data.estTaxBps,
       tipCents: p.runnerTipCents,
-      prepayStatus: data.payMode === "pay_first" ? p.status : "owed",
+      prepayStatus: payFirstOf(id) ? p.status : "owed",
       prepaidCents: p.prepaidCents,
       shareCents: shares ? (shares[id] ?? 0) : null,
       settlementStatus: p.settlementStatus,
@@ -136,7 +147,7 @@ export function buildMoneyView(data: MoneyData, viewerId: string | null): MoneyV
         payNowCents = m.settlement.cents;
         payNowReason = "top_up";
       }
-    } else if (data.payMode === "pay_first" && m.prepayStatus === "owed" && m.estimateCents !== null && m.estimateCents > 0) {
+    } else if (payFirstOf(viewer.id) && m.prepayStatus === "owed" && m.estimateCents !== null && m.estimateCents > 0) {
       payNowCents = m.estimateCents;
       payNowReason = "prepay";
     }
@@ -147,6 +158,8 @@ export function buildMoneyView(data: MoneyData, viewerId: string | null): MoneyV
       payOptions: payNowCents ? payOptions(runnerHandles, payNowCents, data.title) : [],
       method: payNowReason === "top_up" ? p.settlementMethod : p.method,
       myHandles: handlesOf(viewer.id),
+      payFirst: payFirstOf(viewer.id),
+      nudgedAt: p.lastNudgedAt?.toISOString() ?? null,
     };
   }
 
@@ -167,10 +180,16 @@ export function buildMoneyView(data: MoneyData, viewerId: string | null): MoneyV
           hasItems: (data.itemsByMember.get(member.id) ?? []).length > 0,
           method: m.settlement && m.settlement.kind !== "even" && p.settlementMethod ? p.settlementMethod : p.method,
           refundOptions: refund > 0 ? payOptions(handlesOf(member.id), refund, `Refund · ${data.title}`) : [],
+          payFirst: payFirstOf(member.id),
+          owesNow:
+            (data.itemsByMember.get(member.id) ?? []).length > 0 &&
+            (m.settlement
+              ? m.settlement.kind === "top_up" && m.settlementStatus === "open"
+              : payFirstOf(member.id) && m.prepayStatus === "owed"),
+          nudgedAt: p.lastNudgedAt?.toISOString() ?? null,
         };
       });
-    const unpaidOrders =
-      data.payMode === "pay_first" ? rows.filter((r) => r.hasItems && r.prepayStatus === "owed").length : 0;
+    const unpaidOrders = rows.filter((r) => r.payFirst && r.hasItems && r.prepayStatus === "owed").length;
     const collectedCents = rows.reduce((sum, r) => {
       const topUp = r.settlement?.kind === "top_up" && r.settlementStatus === "settled" ? r.settlement.cents : 0;
       return sum + r.paidCents + topUp;
