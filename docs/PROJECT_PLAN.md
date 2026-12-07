@@ -246,19 +246,41 @@ chow-run/
 
 Block rules live in `src/modules/README.md`.
 
-## 10. Roadmap
+## 10. Testing
+
+Three layers, cheapest first.
+
+### 1. Unit tests (now)
+Pure logic in each block (receipt split, pay links, identicons, titles, join codes), using Node's built-in test runner. Fast; runs in CI on every push.
+
+### 2. Simulated crew runs (from M1)
+Scripted bots act out a whole chow run end to end with **Playwright**, each in its own browser session (like separate phones):
+1. The **runner** creates a run and gets the join code.
+2. Several **crew** bots join with the code, pick names and avatars, and place orders. One edits an order, one joins late.
+3. The runner locks the run, checks the consolidated list, and enters the receipt.
+4. Crew bots add runner tips, tap a pay button, and mark "I sent it"; the runner confirms.
+5. The test checks that the totals match the receipt to the cent, that each tip is visible only to the tipper and the runner, and that nobody sees another person's payment status.
+
+Runs in GitHub Actions on every push against a throwaway Postgres. Deterministic and free.
+
+Also checks OPSEC rules automatically, e.g. no request ever asks for location permission and no image upload exists.
+
+### 3. AI persona stress tests (occasional)
+AI agents with personas (indecisive orderer, typo-prone, late joiner, someone who changes restaurants mid-run) drive the same flows through the browser to find confusing screens and edge cases scripts miss. These cost money per run, so run them by hand before releases, not on every push. Findings become new scripted tests.
+
+## 11. Roadmap
 
 | Milestone | Scope | Done when |
 |---|---|---|
 | **M0: scaffolding** | Next.js project, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
-| **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock | A real squad completes a real chow run |
+| **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock, Playwright simulated-crew test | The simulated crew test passes in CI, then a real squad completes a real chow run |
 | **M2: money** | Receipt split, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
 | **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS | Public URL in use |
 | **M4: accounts** | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
 | **M5: notifications** | Web Push | Squad gets pinged when a run starts |
 | **M6: polish** | Pay links, menus, history | — |
 
-## 11. Decisions
+## 12. Decisions
 
 - [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
 - [x] **Avatars:** no photos. Browser-generated identicons from a random seed, with reroll.
