@@ -1,6 +1,6 @@
 /**
  * Run lifecycle rules: cutoff, lock and who may do what. Pure: no database.
- * Status flow: open -> locked -> picked_up -> closed (M1 covers open -> locked).
+ * Status flow: open -> locked -> picked_up -> closed.
  */
 
 export type RunStatus = "open" | "locked" | "picked_up" | "closed";
@@ -49,25 +49,66 @@ export function minutesLeft(cutoffAt: Date | null, now: Date): number | null {
   return Math.max(0, Math.ceil((cutoffAt.getTime() - now.getTime()) / MINUTE));
 }
 
-export type RunAction = "join" | "order" | "lock" | "extend";
+export type RunAction =
+  // M1: building the order
+  | "join"
+  | "order"
+  | "lock"
+  | "extend"
+  // M2: money and pickup
+  | "handles" // save where you accept money (runner) or refunds (crew)
+  | "tip" // pick your runner tip
+  | "prepay" // "I sent it" for a pay-first estimate
+  | "confirm" // runner: "Got it" / "Paid cash"
+  | "pickup" // runner: mark items got / substituted / unavailable
+  | "drop_unpaid" // runner: drop orders that weren't paid before the cutoff
+  | "receipt" // runner: enter the receipt (moves the run to picked_up)
+  | "settle" // crew: top-up sent, refund received / kept
+  | "settle_runner" // runner: top-up received / waived, refund sent
+  | "close"; // runner: finish the run
 
-export type Denial = "not_on_run" | "runner_only" | "run_locked" | "already_joined";
+export type Denial = "not_on_run" | "runner_only" | "crew_only" | "run_locked" | "wrong_stage" | "already_joined";
+
+type Who = "newcomer" | "member" | "runner" | "crew";
+
+const RULES: Record<RunAction, { who: Who; when: readonly RunStatus[] }> = {
+  join: { who: "newcomer", when: ["open"] },
+  order: { who: "member", when: ["open"] },
+  lock: { who: "runner", when: ["open"] },
+  extend: { who: "runner", when: ["open"] },
+  handles: { who: "member", when: ["open", "locked", "picked_up"] },
+  tip: { who: "crew", when: ["open", "locked"] },
+  prepay: { who: "crew", when: ["open", "locked"] },
+  confirm: { who: "runner", when: ["open", "locked", "picked_up"] },
+  pickup: { who: "runner", when: ["locked"] },
+  drop_unpaid: { who: "runner", when: ["locked"] },
+  receipt: { who: "runner", when: ["locked", "picked_up"] },
+  settle: { who: "crew", when: ["picked_up"] },
+  settle_runner: { who: "runner", when: ["picked_up"] },
+  close: { who: "runner", when: ["picked_up"] },
+};
+
+/** M1 actions all need an open run; their "wrong stage" is the run being locked. */
+const ORDERING: readonly RunAction[] = ["join", "order", "lock", "extend"];
 
 /**
  * Who may do what. `role` is the viewer's role on THIS run (null = not on it yet).
  * Returns null when allowed, or the reason it isn't.
  */
 export function denialFor(action: RunAction, role: CrewRole | null, status: RunStatus): Denial | null {
-  if (status !== "open") return "run_locked";
-  switch (action) {
-    case "join":
+  const rule = RULES[action];
+  if (!rule.when.includes(status)) return ORDERING.includes(action) ? "run_locked" : "wrong_stage";
+  switch (rule.who) {
+    case "newcomer":
       return role ? "already_joined" : null;
-    case "order":
+    case "member":
       return role ? null : "not_on_run";
-    case "lock":
-    case "extend":
+    case "runner":
       if (!role) return "not_on_run";
       return role === "runner" ? null : "runner_only";
+    case "crew":
+      if (!role) return "not_on_run";
+      return role === "crew" ? null : "crew_only";
   }
 }
 
@@ -76,4 +117,6 @@ export const DENIAL_MESSAGES: Record<Denial, string> = {
   runner_only: "Only the runner can do that.",
   run_locked: "This run is locked. Orders can't change now.",
   already_joined: "You're already on this run.",
+  crew_only: "That's for the crew, not the runner.",
+  wrong_stage: "That can't be done at this stage of the run.",
 };

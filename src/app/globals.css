@@ -148,3 +148,34 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .button:focus
 .cashier .now .note { font-size: clamp(1.4rem, 6vw, 2.2rem); margin-top: 12px; }
 .cashier .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cashier .nav button { font-size: 1.3rem; padding: 20px; }
+
+/* ---------- money and pickup (M2) ---------- */
+select {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 44px;
+}
+.ok { color: var(--accent); font-weight: 600; }
+.tag.ok { background: var(--accent); color: var(--bg); }
+.tag.warn { border-color: #b26a00; color: #b26a00; }
+@media (prefers-color-scheme: dark) { .tag.warn { border-color: #ffb95c; color: #ffb95c; } }
+.notice {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+.notice ul { margin: 6px 0 0; padding-left: 20px; }
+.totals { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0 0 12px; }
+.totals dt { margin: 0; }
+.totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.pay-options { display: flex; flex-direction: column; gap: 8px; }
+.copy-box { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.copy-box code { font-family: ui-monospace, Menlo, monospace; }
+.chip { min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: 0.9rem; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }

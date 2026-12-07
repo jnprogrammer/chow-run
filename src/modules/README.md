@@ -29,7 +29,7 @@ src/
 5. **Tests sit next to the code** as `*.test.ts`, using Node's built-in test runner (`npm test`). No test framework to install.
 6. **Imports between files use the `.ts` extension** (`./split.ts`), so Node can run the tests directly without a build step.
 7. **Blocks don't import each other in a circle.** `runs` uses `crew` and `orders`; those two never import `runs`.
-8. **Browser code imports only types from blocks that touch the database** (`runs`, `crew`, `orders`). Values from those blocks would pull database code into the browser bundle. `avatars` and `payments` are pure, so client components may use them. Anything else the browser needs (labels, limits) comes from the server as data or props.
+8. **Browser code imports only types from blocks that touch the database** (`runs`, `crew`, `orders`). Values from those blocks would pull database code into the browser bundle. `avatars` and `payments` are pure, so client components may use them. The payments block keeps its database code in a separate `payments/server.ts` (server code only), so `@/modules/payments` stays safe for the browser. Anything else the browser needs (labels, limits) comes from the server as data or props.
 
 ## Why this shape
 

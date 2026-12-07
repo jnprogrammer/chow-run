@@ -15,6 +15,20 @@ export function toDecimalString(cents: Cents): string {
   return `${dollars}.${rest}`;
 }
 
+/**
+ * What someone typed as a dollar amount -> cents. "4.99", "$4.99", "4", "4.5".
+ * Empty -> null. Anything else -> RangeError (callers turn it into a friendly message).
+ */
+export function parseDollars(value: unknown, maxCents = 999_999): Cents | null {
+  const raw = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim().replace(/^\$/, "").trim() : "";
+  if (!raw) return null;
+  const match = /^(\d{1,5})(?:\.(\d{1,2}))?$/.exec(raw);
+  if (!match) throw new RangeError("Amounts should look like 4.99.");
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  if (cents > maxCents) throw new RangeError(`That's more than ${formatUsd(maxCents)}.`);
+  return cents;
+}
+
 /** 1250 -> "$12.50" (for display). */
 export function formatUsd(cents: Cents): string {
   return `$${toDecimalString(cents)}`;

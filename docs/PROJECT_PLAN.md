@@ -151,7 +151,7 @@ The runner is fronting the whole bill at the counter, and the restaurant won't s
 
 1. **Estimate:** each item has a price from the menu board, and the runner sets an estimated tax rate (remembered; default 8%). Up-front amount = items + estimated tax + the person's runner tip.
 2. **Prepay:** each person pays that amount with the runner's pay buttons before the cutoff and taps **I sent it**; the runner confirms.
-3. **Receipt:** after pickup, the runner enters **subtotal, tax**, and any **restaurant tip**. Each person's real share = their items + a share of tax and restaurant tip **in proportion to their items**, rounded with the largest-remainder method so shares add up to the receipt exactly.
+3. **Receipt:** after pickup, the runner enters **subtotal, tax**, and any **restaurant tip**. The whole receipt total is split **in proportion to what each person actually got** (unavailable items count as zero, swaps use their new price), rounded with the largest-remainder method so shares add up to the receipt exactly. If menu prices were a little off, the difference is spread fairly the same way.
 4. **Settle the difference** (below).
 
 **Pay-after** is a per-run option for crews that trust each other: nobody prepays, and everyone pays their real share after the receipt.

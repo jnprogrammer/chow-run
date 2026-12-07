@@ -3,7 +3,7 @@ import { runs } from "../runs/schema.ts";
 import { users } from "../auth/schema.ts";
 
 export const crewRole = pgEnum("crew_role", ["runner", "crew"]);
-export const crewStatus = pgEnum("crew_status", ["joined", "declined"]);
+export const crewStatus = pgEnum("crew_status", ["joined", "declined", "dropped"]); // dropped: unpaid at the cutoff on a pay-first run
 
 /** Everyone on a run, runner included. Guests and account holders join the same way. */
 export const crewMembers = pgTable("crew_members", {

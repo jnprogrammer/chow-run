@@ -14,5 +14,6 @@ export const orderItems = pgTable("order_items", {
   backupChoice: text("backup_choice"), // "if no McFlurry, get a sundae"
   pickupStatus: pickupStatus("pickup_status").notNull().default("pending"),
   substituteNote: text("substitute_note"),
+  substitutePriceCents: integer("substitute_price_cents"), // each; null keeps the original price
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("order_items_crew_member_id_idx").on(t.crewMemberId)]);

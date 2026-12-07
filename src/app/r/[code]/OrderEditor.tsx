@@ -100,6 +100,18 @@ export function ItemSummary({ item }: { item: ViewItem }) {
           <span className="muted small">If none: {item.backupChoice}</span>
         </>
       ) : null}
+      {item.pickupStatus && item.pickupStatus !== "pending" ? (
+        <>
+          <br />
+          <span className={item.pickupStatus === "got" ? "tag ok" : "tag warn"} data-testid="pickup-status">
+            {item.pickupStatus === "got"
+              ? "Got it"
+              : item.pickupStatus === "unavailable"
+                ? "They were out"
+                : `Swapped: ${item.substituteNote ?? "something else"}`}
+          </span>
+        </>
+      ) : null}
     </span>
   );
 }

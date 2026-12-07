@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { RunView } from "@/modules/runs";
 import { Avatar } from "@/modules/avatars";
-import { extendCutoffAction, lockRunAction } from "@/app/actions.ts";
+import { extendCutoffAction, lockRunAction, markPickupAction } from "@/app/actions.ts";
+import type { ViewItem } from "@/modules/runs";
+import { RunnerMoney } from "./money/RunnerMoney.tsx";
 import { OrderEditor, ItemSummary } from "./OrderEditor.tsx";
 import { ShareCard } from "./ShareCard.tsx";
 import { CashierMode } from "./CashierMode.tsx";
@@ -24,6 +26,8 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
   const [cashier, setCashier] = useState(false);
   const board = view.board!;
   const open = view.status === "open";
+  const locked = view.status === "locked";
+  const done = view.status === "picked_up" || view.status === "closed";
 
   async function run(action: () => Promise<{ ok: boolean; error?: string }>) {
     setError(null);
@@ -63,10 +67,12 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
         </p>
       ) : null}
 
+      <RunnerMoney view={view} refresh={refresh} />
+
       <section className="card" data-testid="consolidated">
         <div className="spread">
-          <h2>{open ? "The order so far" : "At the counter"}</h2>
-          {!open && board.groups.length > 0 ? (
+          <h2>{open ? "The order so far" : locked ? "At the counter" : "What you picked up"}</h2>
+          {locked && board.groups.length > 0 ? (
             <button type="button" className="primary" onClick={() => setCashier(true)}>
               Read it to the cashier
             </button>
@@ -82,7 +88,7 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
                 <ul className="variants">
                   {g.variants.map((v) => (
                     <li key={v.label + (v.backupChoice ?? "")}>
-                      {open ? (
+                      {!locked ? (
                         <VariantText qty={v.qty} notes={v.notes} backup={v.backupChoice} who={v.who} />
                       ) : (
                         <label className="check">
@@ -118,8 +124,11 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
               ) : (
                 <ul className="variants" style={{ marginLeft: 40 }}>
                   {m.items.map((it) => (
-                    <li key={it.id}>
+                    <li key={it.id} data-testid="board-item">
                       <ItemSummary item={it} />
+                      {locked ? (
+                        <PickupControls item={it} onMark={(input) => run(() => markPickupAction(view.code, it.id, input))} />
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -129,10 +138,12 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
         </ul>
       </section>
 
+      {done ? null : (
       <section className="card">
         <h2>Your order</h2>
         <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
       </section>
+      )}
 
       {cashier ? <CashierMode groups={board.groups} onClose={() => setCashier(false)} /> : null}
     </>
@@ -148,3 +159,66 @@ function VariantText({ qty, notes, backup, who }: { qty: number; notes: string |
     </span>
   );
 }
+
+type PickupMark = { status: string; note?: string; price?: string };
+
+/** At the counter: got it, swapped it, or they were out. The crew member sees the change before paying. */
+function PickupControls({ item, onMark }: { item: ViewItem; onMark: (input: PickupMark) => Promise<void> }) {
+  const [swapping, setSwapping] = useState(false);
+  const status = item.pickupStatus ?? "pending";
+  if (swapping) {
+    return (
+      <form
+        className="stack"
+        style={{ marginTop: 8 }}
+        aria-label={`Swap ${item.itemName}`}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          await onMark({ status: "substituted", note: String(f.get("note") ?? ""), price: String(f.get("price") ?? "") });
+          setSwapping(false);
+        }}
+      >
+        <div className="fields-2">
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor={`note-${item.id}`}>Got instead</label>
+            <input id={`note-${item.id}`} name="note" defaultValue={item.backupChoice ?? ""} maxLength={80} required />
+          </div>
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor={`subprice-${item.id}`}>
+              Price each <span className="muted">(if different)</span>
+            </label>
+            <input id={`subprice-${item.id}`} name="price" inputMode="decimal" placeholder="4.29" />
+          </div>
+        </div>
+        <div className="row">
+          <button type="submit" className="primary">
+            Save swap
+          </button>
+          <button type="button" className="link" onClick={() => setSwapping(false)}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  }
+  const choice = (value: string, label: string) => (
+    <button
+      type="button"
+      className={status === value ? "chip on" : "chip"}
+      aria-pressed={status === value}
+      aria-label={`${label}: ${item.itemName}`}
+      onClick={() => (value === "substituted" ? setSwapping(true) : onMark({ status: status === value ? "pending" : value }))}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="row" style={{ gap: 6, marginTop: 6 }}>
+      {choice("got", "Got it")}
+      {choice("substituted", "Swapped")}
+      {choice("unavailable", "Out")}
+    </div>
+  );
+}
+

@@ -4,13 +4,14 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 
 - Full design: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). It's the source of truth; read the relevant section before building a feature.
 - Code rules: [src/modules/README.md](src/modules/README.md).
-- **Current task:** [docs/milestones/M1.md](docs/milestones/M1.md).
+- **Current task:** the next milestone in the plan's roadmap (section 11). M1 brief: [docs/milestones/M1.md](docs/milestones/M1.md).
 
 ## Status
 
 - **M0 done** (merged in PR #1): Next.js 16 scaffold, feature blocks, Drizzle schema, Docker, CI.
 - **M1 built:** start a run, join as crew, add/edit orders, runner's live board, lock, read-it-to-the-cashier, Playwright simulated-crew test in CI. Still to do before M1 counts as done: a real squad completes a real chow run. See the brief's status section.
-- **M2 next:** money (see the plan's Payments section and roadmap).
+- **M2 built:** pay-first (default) and pay-after runs, runner pay handles, runner tips, "I sent it" / "Got it", cash, dropping unpaid orders at the cutoff, marking items got / swapped / out, the receipt, settling top-ups and refunds, closing the run. Simulated crew test covers a full paid run.
+- **Next:** accounts and squads (magic links), then nudges / warnings / decline / appeal, then notifications and the worker. See the plan's roadmap.
 
 ## Hard rules (never break these)
 
@@ -48,7 +49,8 @@ Roles belong to a run, not to a person: the same user can be running one run and
 - Relative imports inside `src/modules` use the `.ts` extension (`./split.ts`). Pages may import blocks via `@/modules/<name>`.
 - Unit tests live next to code as `*.test.ts` and use `node:test` + `node:assert/strict`. No test framework.
 - Pure logic stays pure (no DB or network) so it's easy to test.
-- Client components import only **types** from `runs`, `crew` and `orders` (they contain database code). See rule 8 in `src/modules/README.md`.
+- Client components import only **types** from `runs`, `crew` and `orders` (they contain database code). `payments` is pure; its database code is in `payments/server.ts`. See rule 8 in `src/modules/README.md`.
+- A CI step fails if `schema.ts` files and `drizzle/` migrations disagree.
 - Schema change? Edit the block's `schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
 
 ## Commands

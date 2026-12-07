@@ -28,6 +28,7 @@ export function NewRunForm({ quickPicks, maxCutoffMin, limits }: Props) {
   const [name, setName] = useState("");
   const [seed, setSeed] = useState("");
   const [timeZone, setTimeZone] = useState("UTC");
+  const [payMode, setPayMode] = useState<"pay_first" | "pay_after">("pay_first");
 
   // Generated in the browser after load, so server and client render the same HTML.
   useEffect(() => {
@@ -78,6 +79,33 @@ export function NewRunForm({ quickPicks, maxCutoffMin, limits }: Props) {
           </div>
         ) : null}
         <input type="hidden" name="cutoffMinutes" value={cutoffMinutes} />
+      </fieldset>
+
+      <fieldset className="field" style={{ border: 0, padding: 0, margin: "0 0 14px" }}>
+        <legend style={{ fontWeight: 600, marginBottom: 6 }}>Payment</legend>
+        <div className="picks">
+          <label>
+            <input type="radio" name="payMode" value="pay_first" checked={payMode === "pay_first"} onChange={() => setPayMode("pay_first")} />
+            Pay first
+          </label>
+          <label>
+            <input type="radio" name="payMode" value="pay_after" checked={payMode === "pay_after"} onChange={() => setPayMode("pay_after")} />
+            Pay after
+          </label>
+        </div>
+        <p className="muted small" style={{ marginTop: 6 }}>
+          {payMode === "pay_first"
+            ? "The crew pays an estimate before you head out, so you're never out of pocket. Anything off is evened out after pickup."
+            : "For a crew you trust: everyone pays their share after you enter the receipt."}
+        </p>
+        {payMode === "pay_first" ? (
+          <div style={{ marginTop: 10, maxWidth: 220 }}>
+            <label htmlFor="estTaxPercent">
+              Estimated tax <span className="muted">(%)</span>
+            </label>
+            <input id="estTaxPercent" name="estTaxPercent" inputMode="decimal" defaultValue="8" pattern="\d{1,2}(\.\d{1,2})?" />
+          </div>
+        ) : null}
       </fieldset>
 
       <div className="field">

@@ -48,3 +48,22 @@ test("joining is for newcomers to an open run", () => {
   assert.equal(denialFor("join", null, "locked"), "run_locked");
   assert.equal(denialFor("join", "crew", "open"), "already_joined");
 });
+
+test("money moves happen at the right stage, by the right person", () => {
+  assert.equal(denialFor("tip", "crew", "open"), null);
+  assert.equal(denialFor("tip", "runner", "open"), "crew_only");
+  assert.equal(denialFor("tip", "crew", "picked_up"), "wrong_stage");
+  assert.equal(denialFor("prepay", "crew", "locked"), null);
+  assert.equal(denialFor("confirm", "crew", "open"), "runner_only");
+  assert.equal(denialFor("confirm", "runner", "picked_up"), null);
+  assert.equal(denialFor("pickup", "runner", "open"), "wrong_stage");
+  assert.equal(denialFor("pickup", "runner", "locked"), null);
+  assert.equal(denialFor("receipt", "runner", "locked"), null);
+  assert.equal(denialFor("receipt", "crew", "locked"), "runner_only");
+  assert.equal(denialFor("settle", "crew", "picked_up"), null);
+  assert.equal(denialFor("settle", "crew", "locked"), "wrong_stage");
+  assert.equal(denialFor("settle_runner", "runner", "picked_up"), null);
+  assert.equal(denialFor("close", "runner", "closed"), "wrong_stage");
+  assert.equal(denialFor("handles", null, "open"), "not_on_run");
+  assert.equal(denialFor("handles", "crew", "closed"), "wrong_stage");
+});

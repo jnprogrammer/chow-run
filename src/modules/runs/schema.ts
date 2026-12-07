@@ -19,6 +19,8 @@ export const runs = pgTable("runs", {
   estTaxBps: integer("est_tax_bps").notNull().default(800), // estimated tax in basis points; used from M2
   taxCents: integer("tax_cents").notNull().default(0),
   restaurantTipCents: integer("restaurant_tip_cents").notNull().default(0),
+  receiptSubtotalCents: integer("receipt_subtotal_cents"), // set when the runner enters the receipt
+  pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });

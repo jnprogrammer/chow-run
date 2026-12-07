@@ -9,6 +9,7 @@ import { AvatarPicker } from "@/app/_lib/AvatarPicker.tsx";
 import { cutoffText, useNow, useRunView } from "./useRunView.ts";
 import { OrderEditor } from "./OrderEditor.tsx";
 import { RunnerBoard } from "./RunnerBoard.tsx";
+import { CrewMoney } from "./money/CrewMoney.tsx";
 
 export interface Limits {
   name: number;
@@ -23,6 +24,13 @@ interface Props {
   extendByMin: number;
   limits: Limits;
 }
+
+const STATUS_TEXT: Record<RunView["status"], string> = {
+  open: "open",
+  locked: "locked",
+  picked_up: "picked up",
+  closed: "closed",
+};
 
 export function RunScreen({ initialView, started, extendByMin, limits }: Props) {
   const { view, refresh, gone } = useRunView(initialView);
@@ -56,7 +64,7 @@ export function RunScreen({ initialView, started, extendByMin, limits }: Props) 
           {view.viewer ? <span className={view.viewer.role === "runner" ? "tag solid" : "tag"}>{view.viewer.role === "runner" ? "Running" : "Crew"}</span> : null}
         </div>
         <p className="muted" data-testid="run-status">
-          {view.orderCountLabel} · {open ? cutoffText(view.cutoffAt, now) : "locked"}
+          {view.orderCountLabel} · {open ? cutoffText(view.cutoffAt, now) : STATUS_TEXT[view.status]}
           {view.findItUrl ? (
             <>
               {" · "}
@@ -68,7 +76,13 @@ export function RunScreen({ initialView, started, extendByMin, limits }: Props) 
         </p>
       </header>
 
-      {!view.viewer ? (
+      {!view.viewer && view.viewerNotice ? (
+        <p className="card" data-testid="viewer-notice">
+          {view.viewerNotice === "dropped"
+            ? "Your order was dropped because it wasn't paid before the cutoff. Nothing is owed. Catch the next run."
+            : "The runner isn't taking your order on this run."}
+        </p>
+      ) : !view.viewer ? (
         open ? (
           <JoinForm code={view.code} nameMax={limits.name} onJoined={refresh} />
         ) : (
@@ -77,11 +91,14 @@ export function RunScreen({ initialView, started, extendByMin, limits }: Props) 
       ) : view.viewer.role === "runner" ? (
         <RunnerBoard view={view} started={started} extendByMin={extendByMin} limits={limits} refresh={refresh} />
       ) : (
-        <section className="card">
-          <h2>Your order</h2>
-          <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
-          {open ? <p className="muted small">You can change your order until the cutoff.</p> : null}
-        </section>
+        <>
+          <section className="card">
+            <h2>Your order</h2>
+            <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
+            {open ? <p className="muted small">You can change your order until the cutoff.</p> : null}
+          </section>
+          <CrewMoney view={view} refresh={refresh} />
+        </>
       )}
     </>
   );

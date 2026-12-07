@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Queryable } from "../../db/client.ts";
 import { crewMembers } from "./schema.ts";
 import { hashGuestToken, isWellFormedToken, newGuestToken } from "./token.ts";
@@ -31,4 +31,10 @@ export async function findCrewMemberByToken(db: Queryable, runId: string, token:
 
 export async function listCrewMembers(db: Queryable, runId: string): Promise<CrewMember[]> {
   return db.select().from(crewMembers).where(eq(crewMembers.runId, runId)).orderBy(asc(crewMembers.joinedAt));
+}
+
+/** Take people off a run (dropped for not paying, or declined by the runner). */
+export async function setCrewStatus(db: Queryable, runId: string, memberIds: string[], status: "joined" | "declined" | "dropped"): Promise<void> {
+  if (memberIds.length === 0) return;
+  await db.update(crewMembers).set({ status }).where(and(eq(crewMembers.runId, runId), inArray(crewMembers.id, memberIds)));
 }

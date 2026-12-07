@@ -11,6 +11,8 @@ import { initials } from "../avatars/initials.ts";
 import { canFindIt } from "./title.ts";
 import { findItUrl, type Platform } from "./find-it.ts";
 import { effectiveStatus, type CrewRole, type RunStatus } from "./rules.ts";
+import { buildMoneyView, type MoneyHandleRow, type MoneyPaymentRow, type MoneyView, type PayMode } from "./money-view.ts";
+import type { PickupStatus, Receipt } from "../payments/index.ts";
 
 export interface ViewItem {
   id: string;
@@ -20,6 +22,10 @@ export interface ViewItem {
   backupChoice: string | null;
   qty: number;
   priceCents: number | null;
+  /** Set by the runner at pickup (M2). Always filled in on the way out of buildRunView. */
+  pickupStatus?: PickupStatus;
+  substituteNote?: string | null;
+  substitutePriceCents?: number | null;
 }
 
 export interface ViewPerson {
@@ -53,25 +59,47 @@ export interface RunView {
   orderCountLabel: string;
   viewer: ViewPerson | null;
   myItems: ViewItem[];
+  /** Set when this device's person was taken off the run. */
+  viewerNotice: "dropped" | "declined" | null;
+  /** Payments, as this viewer may see them. */
+  money: MoneyView;
   /** Runner only. */
   board: { members: ViewMember[]; groups: BoardGroup[] } | null;
 }
 
 export interface RunData {
-  run: { shortCode: string; title: string; restaurantName: string | null; status: RunStatus; cutoffAt: Date | null };
-  members: { id: string; role: CrewRole; displayName: string; avatarSeed: string; status?: "joined" | "declined" }[];
+  run: {
+    shortCode: string;
+    title: string;
+    restaurantName: string | null;
+    status: RunStatus;
+    cutoffAt: Date | null;
+    payMode?: PayMode;
+    estTaxBps?: number;
+    receipt?: Receipt | null;
+  };
+  members: { id: string; role: CrewRole; displayName: string; avatarSeed: string; status?: "joined" | "declined" | "dropped" }[];
+  payments?: MoneyPaymentRow[];
+  handles?: MoneyHandleRow[];
   /** Every item on the run with its owner's id. */
   items: (ViewItem & { crewMemberId: string })[];
 }
 
 export function buildRunView(data: RunData, viewerId: string | null, now: Date, platform: Platform): RunView {
-  const members = data.members.filter((m) => m.status !== "declined");
+  const members = data.members.filter((m) => !m.status || m.status === "joined");
   const memberIds = new Set(members.map((m) => m.id));
   const items = data.items.filter((i) => memberIds.has(i.crewMemberId));
 
   const itemsByMember = new Map<string, ViewItem[]>();
   for (const m of members) itemsByMember.set(m.id, []);
-  for (const { crewMemberId, ...it } of items) itemsByMember.get(crewMemberId)?.push(it);
+  for (const { crewMemberId, ...it } of items) {
+    itemsByMember.get(crewMemberId)?.push({
+      ...it,
+      pickupStatus: it.pickupStatus ?? "pending",
+      substituteNote: it.substituteNote ?? null,
+      substitutePriceCents: it.substitutePriceCents ?? null,
+    });
+  }
 
   const person = (m: (typeof members)[number]): ViewPerson => ({
     id: m.id,
@@ -81,6 +109,8 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
     avatarSeed: m.avatarSeed,
   });
   const me = members.find((m) => m.id === viewerId) ?? null;
+  const removed = data.members.find((m) => m.id === viewerId && m.status && m.status !== "joined");
+  const viewerNotice = removed ? (removed.status as "dropped" | "declined") : null;
   const isRunner = me?.role === "runner";
 
   let board: RunView["board"] = null;
@@ -108,6 +138,30 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
     orderCount,
     orderCountLabel: ordersLabel(orderCount),
     viewer: me ? person(me) : null,
+    viewerNotice,
+    money: buildMoneyView(
+      {
+        title: data.run.title,
+        payMode: data.run.payMode ?? "pay_first",
+        estTaxBps: data.run.estTaxBps ?? 800,
+        receipt: data.run.receipt ?? null,
+        members: members.map(person),
+        itemsByMember: new Map(
+          [...itemsByMember].map(([id, list]) => [
+            id,
+            list.map((i) => ({
+              qty: i.qty,
+              priceCents: i.priceCents,
+              pickupStatus: i.pickupStatus ?? "pending",
+              substitutePriceCents: i.substitutePriceCents ?? null,
+            })),
+          ]),
+        ),
+        payments: data.payments ?? [],
+        handles: data.handles ?? [],
+      },
+      me?.id ?? null,
+    ),
     myItems: me ? (itemsByMember.get(me.id) ?? []) : [],
     board,
   };
