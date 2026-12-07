@@ -53,6 +53,36 @@ Rules for interface copy:
 - **Payments:** automatic per-person shares, one-tap pay buttons, an optional private tip for the runner, and sent/confirmed tracking. See *Payments* below.
 - **Installable PWA:** add to home screen so it feels like an app.
 
+### Home screen: roles belong to runs, not to people
+There's no "runner mode" or "crew mode" to choose at login. The home screen has:
+- Two big buttons: **Start a run** and **Join a run** (enter a code or open a shared link).
+- **Your active runs** underneath, each tagged *Running* or *Crew*, so someone can be the runner on the McDonald's run and crew on someone else's Chipotle run at the same time.
+
+### The runner's flow
+Four stages, matching the run's status (`open → locked → picked_up → closed`):
+
+1. **Start the run**
+   - Restaurant name, or a nickname for a one-of-a-kind local place.
+   - Cutoff time with quick picks (15 / 30 / 45 min) or a custom time.
+   - Payment methods they accept (saved handles pre-filled for account holders).
+   - Optional: **pay first for guests**.
+   - Then one tap opens the phone's share sheet with the link and the 6-character code for the group chat.
+
+2. **Live board** (run is *open*)
+   - Orders appear as they come in: "8 orders · cutoff in 12 min."
+   - New joiners with a payment warning show **Let in / Pay first / Decline**, and any **appeals** appear here to accept.
+   - Extend the cutoff, or **lock early** when everyone's in.
+
+3. **At the counter** (run is *locked*)
+   - One consolidated checklist grouped by item ("3× #2 combo, 1 no pickles"), with backup choices shown inline.
+   - **Read-it-to-the-cashier mode:** big text, one item at a time, and the screen stays awake.
+   - Tick each item **got / substituted / unavailable**. "Find it" sits on the run title if they need directions.
+
+4. **Settle up** (run is *picked up*)
+   - Enter subtotal, tax and any restaurant tip from the receipt. Shares are calculated instantly.
+   - Payment tracker: **owed → sent → confirmed** for each person, a private **nudge**, and **Got it** to confirm.
+   - **Close the run** once everyone's settled (or leave it open for stragglers; it auto-expires).
+
 ### v0.2: accounts and squads
 - **Magic-link sign-in (optional):** email link, no passwords. Anonymous orders can be claimed into an account afterwards.
 - **Standing squads:** a persistent roster with an invite link.
