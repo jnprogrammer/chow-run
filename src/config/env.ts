@@ -13,7 +13,7 @@ export const env = {
     return required("DATABASE_URL");
   },
   get APP_URL(): string {
-    return process.env.APP_URL ?? "http://localhost:3000";
+    return process.env.APP_URL ?? "http://localhost:3420";
   },
   get EMAIL_ADAPTER(): string {
     return process.env.EMAIL_ADAPTER ?? "console";

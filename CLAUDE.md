@@ -54,7 +54,7 @@ Roles belong to a run, not to a person: the same user can be running one run and
 ## Commands
 
 ```bash
-npm run dev           # http://localhost:3000
+npm run dev           # http://localhost:3420
 npm run check         # typecheck + unit tests (run before every commit)
 npm run e2e           # Playwright simulated crew (needs the database up and migrated)
 npm run build

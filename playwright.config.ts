@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Simulated crew runs: each person is a separate browser context, like separate phones.
 // Locally this starts `npm run dev`. In CI it runs the standalone server from `npm run build`,
 // the same server the Docker image ships.
-const port = Number(process.env.PORT ?? 3000);
+const port = Number(process.env.PORT ?? 3420);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 
 export default defineConfig({

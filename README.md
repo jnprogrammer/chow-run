@@ -10,7 +10,7 @@ cp .env.example .env.local
 docker compose up -d db
 npm install
 npm run db:migrate # create the tables
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3420
 npm run check      # typecheck + unit tests
 npm run e2e        # simulated crew run in real browsers
 ```

@@ -22,10 +22,10 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://chowrun:chowrun@db:5432/chowrun
-      APP_URL: http://localhost:3000
+      APP_URL: http://localhost:3420
       EMAIL_ADAPTER: console
     ports:
-      - "3000:3000"
+      - "3420:3420"
     depends_on:
       db:
         condition: service_healthy

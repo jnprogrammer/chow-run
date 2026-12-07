@@ -9,10 +9,10 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p ${PORT:-3420}",
     "build": "next build",
-    "start": "next start",
-    "start:standalone": "cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/ && node .next/standalone/server.js",
+    "start": "next start -p ${PORT:-3420}",
+    "start:standalone": "cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/ && PORT=${PORT:-3420} node .next/standalone/server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
     "check": "npm run typecheck && npm test",

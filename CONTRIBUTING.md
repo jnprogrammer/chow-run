@@ -12,7 +12,7 @@ docker compose up -d db      # Postgres on localhost:5432
 npm install
 npm run db:generate          # create SQL migrations from the schema
 npm run db:migrate           # apply them
-npm run dev                  # http://localhost:3000
+npm run dev                  # http://localhost:3420
 ```
 
 Or run everything in containers: `docker compose up --build`.
