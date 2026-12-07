@@ -48,6 +48,7 @@ Rules for interface copy:
   - consolidated list grouped by item (e.g. "3× #2 combo, 1 with no pickles")
   - per-person breakdown
   - "read-it-to-the-cashier" mode: big text, one item at a time
+- **"Find it" button:** tap the restaurant name on a run to open the phone's own maps app, searching for that name. The maps app handles directions as usual. Chow Run hands off and steps out of the way (details in OPSEC below).
 - **Lock the run** at the cutoff so orders stop changing while the runner is at the counter.
 - **Payment tracking:** per-person subtotal plus a proportional share of tax and tip, and a paid/unpaid toggle for the runner.
 - **Installable PWA:** add to home screen so it feels like an app.
@@ -80,6 +81,15 @@ This is built for service members, so collect as little as possible.
 - **Runs are identified by restaurant + date only.** No address, map, GPS or "near me" lookup. "McDonald's · Oct 31" means nothing to an outsider, but everyone on the crew already knows the real context, so the app never needs to store it.
 - For a local, one-of-a-kind restaurant whose name alone gives away the town, the runner can give the run a **nickname** instead (e.g. "Taco spot · Oct 31"). The runner decides how much to reveal.
 - Restaurant names are free text. There's no lookup against a places database, which would tie a run to a real location.
+- **Navigation is a one-way handoff.** The "Find it" button opens the phone's maps app with a search for the restaurant *name only*:
+  - iPhone: `https://maps.apple.com/?q=<name>`
+  - Android: `geo:0,0?q=<name>` (opens the default maps app)
+  - Fallback: `https://www.google.com/maps/search/?api=1&query=<name>`
+
+  The phone's maps app works out what's nearby on its own. Chow Run never asks for location permission, never embeds a map or maps SDK, and never learns where anyone is or goes. Many runners already know where they're going, so the button is optional.
+- If a run is nicknamed and the restaurant name is left blank, the "Find it" button is hidden. The runner already knows where they're going.
+- Be honest in the privacy page: Apple or Google Maps may record the search on the soldier's own phone, as with any maps search. Chow Run stores none of it.
+- Orders aren't checked against a menu. Crews coordinate themselves ("it's a McDonald's run, order McDonald's"), which keeps the app simple and leaves no location trail.
 - Don't require a `.mil` address. Personal email works.
 - Runs auto-expire. Purge detailed run data after a set period (e.g. 30 days), keeping only what's needed for "my usual."
 - No third-party analytics or ad trackers. If analytics are added, use self-hosted, cookieless tools.
@@ -144,6 +154,8 @@ Notes:
 | Reverse proxy / TLS | **Caddy** | Automatic HTTPS, one config file |
 | CI/CD | **GitHub Actions** → container image in **GHCR or ECR** | Free for public repos |
 | Local dev | `docker compose up` | Contributors are running in one command |
+
+**Considered and deferred: NestJS.** It's a strong backend framework, but adding it now means two servers, two sets of conventions and more boilerplate. Next.js route handlers cover the API for now. If the API is ever split out to scale separately, NestJS is a good home for it, and the `src/modules/` code moves over as-is.
 
 ### Growth path
 
