@@ -11,6 +11,7 @@ import type { Platform } from "./find-it.ts";
 import { buildRunView, type RunView } from "./view.ts";
 import { findRun, syncAutoLock } from "./service.ts";
 import { unpaidRunCounts } from "./conflict-service.ts";
+import { squadMenu } from "../menus/index.ts";
 
 /** The run as this viewer may see it, or null if there's no such run. */
 export async function getRunView(code: string, token: unknown, platform: Platform, now = new Date()): Promise<RunView | null> {
@@ -45,6 +46,10 @@ export async function getRunView(code: string, token: unknown, platform: Platfor
             : { subtotalCents: run.receiptSubtotalCents, taxCents: run.taxCents, restaurantTipCents: run.restaurantTipCents },
       },
       payments: paymentRows,
+      menu:
+        me && run.squadId && (run.status === "open" || run.status === "locked")
+          ? (await squadMenu(db, run.squadId, run.restaurantName)).map(({ itemName, options, priceCents }) => ({ itemName, options, priceCents }))
+          : [],
       handles: handleRows.filter((h) => h.crewMemberId !== null),
       members: members.map((m) => ({
         id: m.id,

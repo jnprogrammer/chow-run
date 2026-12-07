@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ViewItem } from "@/modules/runs";
 import { formatUsd } from "@/modules/payments";
 import { removeItemAction, saveItemAction } from "@/app/actions.ts";
@@ -12,10 +12,18 @@ interface Props {
   editable: boolean;
   limits: Limits;
   onChange: () => Promise<void>;
+  /** The squad's usual picks here (squad runs): tap to fill in the form. */
+  menu?: MenuPick[];
+}
+
+type MenuPick = { itemName: string; options: string; priceCents: number | null };
+
+function menuLabel(m: MenuPick): string {
+  return `${m.itemName}${m.options ? ` (${m.options})` : ""}${m.priceCents === null ? "" : ` · $${(m.priceCents / 100).toFixed(2)}`}`;
 }
 
 /** Your own items on a run: add, edit and remove until the run locks. */
-export function OrderEditor({ code, items, editable, limits, onChange }: Props) {
+export function OrderEditor({ code, items, editable, limits, onChange, menu = [] }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // With items already in, the add form folds away so the rest of the page stays close.
@@ -82,6 +90,7 @@ export function OrderEditor({ code, items, editable, limits, onChange }: Props) 
             <ItemForm
               code={code}
               limits={limits}
+              menu={menu}
               onDone={async () => {
                 setAdding(false);
                 await onChange();
@@ -142,14 +151,30 @@ function ItemForm({
   limits,
   onDone,
   onCancel,
+  menu = [],
 }: {
   code: string;
   item?: ViewItem;
   limits: Limits;
   onDone: () => Promise<void>;
   onCancel?: () => void;
+  menu?: MenuPick[];
 }) {
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function pick(m: MenuPick) {
+    const f = formRef.current;
+    if (!f) return;
+    const set = (name: string, value: string) => {
+      const el = f.elements.namedItem(name);
+      if (el instanceof HTMLInputElement) el.value = value;
+    };
+    set("itemName", m.itemName);
+    set("options", m.options);
+    set("price", m.priceCents === null ? "" : (m.priceCents / 100).toFixed(2));
+    (f.elements.namedItem("notes") as HTMLInputElement | null)?.focus();
+  }
   const [pending, setPending] = useState(false);
   const id = item?.id ?? "new";
 
@@ -171,10 +196,39 @@ function ItemForm({
 
   const price = item?.priceCents != null ? (item.priceCents / 100).toFixed(2) : "";
   return (
-    <form onSubmit={submit} aria-label={item ? `Edit ${item.itemName}` : "Add an item"}>
+    <form ref={formRef} onSubmit={submit} aria-label={item ? `Edit ${item.itemName}` : "Add an item"}>
+      {!item && menu.length > 0 ? (
+        <div className="field" data-testid="squad-menu">
+          <span className="small" style={{ fontWeight: 600 }}>
+            Your squad usually gets
+          </span>
+          <div className="picks" style={{ marginTop: 6 }}>
+            {menu.map((m) => (
+              <button key={menuLabel(m)} type="button" className="chip" onClick={() => pick(m)} aria-label={`Quick pick: ${menuLabel(m)}`}>
+                {menuLabel(m)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="field">
         <label htmlFor={`itemName-${id}`}>Item</label>
-        <input id={`itemName-${id}`} name="itemName" defaultValue={item?.itemName} maxLength={limits.item} placeholder="#2 combo" required />
+        <input
+          id={`itemName-${id}`}
+          name="itemName"
+          defaultValue={item?.itemName}
+          maxLength={limits.item}
+          placeholder="#2 combo"
+          required
+          list={!item && menu.length > 0 ? `menu-${id}` : undefined}
+        />
+        {!item && menu.length > 0 ? (
+          <datalist id={`menu-${id}`}>
+            {[...new Set(menu.map((m) => m.itemName))].map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        ) : null}
       </div>
       <div className="field">
         <label htmlFor={`options-${id}`}>

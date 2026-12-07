@@ -20,6 +20,7 @@ import { parseTaxPercent } from "../payments/index.ts";
 import { listUserHandles, setHandle } from "../payments/server.ts";
 import { isSquadMember, squadMemberUserIds } from "../squads/index.ts";
 import { notify, runStarted } from "../notify/index.ts";
+import { rememberMenuItem } from "../menus/index.ts";
 import { runs } from "./schema.ts";
 import { newShortCode, normaliseCode } from "./code.ts";
 import { runTitle } from "./title.ts";
@@ -221,18 +222,24 @@ export async function joinRun(
 /** Add an item, or edit one of your own when `itemId` is given. */
 export async function saveOrderItem(code: string, token: unknown, raw: Record<string, unknown>, itemId?: unknown, now = new Date()) {
   const db = getDb();
-  const { me } = await authorise(db, code, token, "order", now);
+  const { run, me } = await authorise(db, code, token, "order", now);
   const input = parseOrderItem(raw);
+  // Squad runs build up the squad's menu (item, options, last price) for next time.
+  const remember = (fresh: boolean) =>
+    run.squadId ? rememberMenuItem(db, run.squadId, run.restaurantName, input, fresh, now) : Promise.resolve();
   if (itemId) {
     if (typeof itemId !== "string" || !UUID.test(itemId)) throw new RunError("item_not_found", "That item isn't yours to change.");
     const updated = await updateOrderItem(db, me!.id, itemId, input);
     if (!updated) throw new RunError("item_not_found", "That item isn't yours to change.");
+    await remember(false);
     return updated;
   }
   if ((await countItemsForMember(db, me!.id)) >= MAX_ITEMS_PER_MEMBER) {
     throw new RunError("too_many_items", `That's the limit of ${MAX_ITEMS_PER_MEMBER} items on one order.`);
   }
-  return insertOrderItem(db, me!.id, input);
+  const created = await insertOrderItem(db, me!.id, input);
+  await remember(true);
+  return created;
 }
 
 export async function removeOrderItem(code: string, token: unknown, itemId: unknown, now = new Date()): Promise<void> {

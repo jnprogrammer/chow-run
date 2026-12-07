@@ -129,3 +129,10 @@ test("preferences reach the runner's board and nobody else", () => {
   const crew = buildRunView(withPrefs, "b", now, "other");
   assert.ok(!JSON.stringify(crew).includes("peanuts"));
 });
+
+test("the squad menu is only shown to people on the run", () => {
+  const withMenu: RunData = { ...data, menu: [{ itemName: "Burrito", options: "", priceCents: 1000 }] };
+  assert.equal(buildRunView(withMenu, "b", now, "other").menu.length, 1);
+  assert.equal(buildRunView(withMenu, null, now, "other").menu.length, 0);
+  assert.equal(buildRunView(withMenu, "d", now, "other").menu.length, 0); // declined
+});
