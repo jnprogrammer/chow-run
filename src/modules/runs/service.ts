@@ -18,7 +18,8 @@ import {
 import { newAvatarSeed } from "../avatars/index.ts";
 import { parseTaxPercent } from "../payments/index.ts";
 import { listUserHandles, setHandle } from "../payments/server.ts";
-import { isSquadMember } from "../squads/index.ts";
+import { isSquadMember, squadMemberUserIds } from "../squads/index.ts";
+import { notify, runStarted } from "../notify/index.ts";
 import { runs } from "./schema.ts";
 import { newShortCode, normaliseCode } from "./code.ts";
 import { runTitle } from "./title.ts";
@@ -150,7 +151,7 @@ export async function createRun(
 
   for (let attempt = 0; ; attempt++) {
     try {
-      return await getDb().transaction(async (tx) => {
+      const created = await getDb().transaction(async (tx) => {
         const [run] = await tx
           .insert(runs)
           .values({
@@ -179,6 +180,15 @@ export async function createRun(
         }
         return { run: run!, runner: member, token };
       });
+      // Squad run: tell everyone else in the squad.
+      if (squadId) {
+        const others = (await squadMemberUserIds(getDb(), squadId)).filter((id) => id !== account?.userId);
+        await notify(
+          others.map((userId) => ({ userId })),
+          runStarted(displayName, title, created.run.shortCode, `cutoff in ${cutoffMinutes} min`),
+        );
+      }
+      return created;
     } catch (e) {
       // ~887 million codes; a clash is rare, so just try a new one.
       if (attempt < 4 && isUniqueViolation(e)) continue;

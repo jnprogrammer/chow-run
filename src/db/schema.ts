@@ -7,3 +7,4 @@ export * from "../modules/runs/schema.ts";
 export * from "../modules/crew/schema.ts";
 export * from "../modules/orders/schema.ts";
 export * from "../modules/payments/schema.ts";
+export * from "../modules/notify/schema.ts";

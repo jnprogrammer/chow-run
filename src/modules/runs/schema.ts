@@ -26,6 +26,7 @@ export const runs = pgTable(
   restaurantTipCents: integer("restaurant_tip_cents").notNull().default(0),
   receiptSubtotalCents: integer("receipt_subtotal_cents"), // set when the runner enters the receipt
   pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
+  cutoffReminderSentAt: timestamp("cutoff_reminder_sent_at", { withTimezone: true }), // worker: "cutoff in 10 min" sent
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 },

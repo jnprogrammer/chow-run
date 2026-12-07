@@ -11,6 +11,7 @@ export {
   removeSquadMember,
   refreshInvite,
   mySquadIds,
+  squadMemberUserIds,
   SquadError,
   type Squad,
   type MySquad,

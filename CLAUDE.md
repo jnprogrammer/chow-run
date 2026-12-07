@@ -13,7 +13,9 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 - **M2 built:** pay-first (default) and pay-after runs, runner pay handles, runner tips, "I sent it" / "Got it", cash, dropping unpaid orders at the cutoff, marking items got / swapped / out, the receipt, settling top-ups and refunds, closing the run. Simulated crew test covers a full paid run.
 - **Accounts built:** optional magic-link sign-in (in-house; `auth` block), profile, saved pay handles, squads with invite links (`squads` block), squad runs on the home screen, "My usual" and preferences (`usuals` block), order history. Locally, sign-in links are printed in the `npm run dev` terminal; CI uses `EMAIL_ADAPTER=outbox`.
 - **Conflict handling built:** nudges (one a day, private), pay-after runs with pay-first for guests or specific people, runner-only payment-history warnings (squad runs, 7–60 days, clears on payment), decline per run (no bans), one appeal per run with a pre-tip. Pure rules in `runs/conflict-rules.ts`; reading a run lives in `runs/view-service.ts`.
-- **Next:** notifications (Web Push), the background worker (cutoff reminders, data purge), then going live on AWS.
+- **Alerts and worker built:** `notify` block stores alerts and wakes browsers with empty Web Push "tickles" (VAPID signed with node:crypto, `src/adapters/push`); the service worker (`public/sw.js`) fetches the message from `/api/notifications`. Alerts: squad run started, cutoff in 10 min, food's here, nudge, appeal. Worker (`src/worker`, `npm run worker`) auto-locks, sends cutoff reminders and purges expired data under a Postgres advisory lock. `npm run push:keys` makes VAPID keys.
+- **Next:** going live on AWS (Lightsail, domain, HTTPS, backups, SES, privacy page).
+- **No new npm packages can be added from the cloud session** (no network for installs; `npm ci` needs the lockfile to match). Prefer node built-ins, or add packages from the Mac and commit `package-lock.json`.
 
 ## Hard rules (never break these)
 
@@ -41,9 +43,9 @@ Roles belong to a run, not to a person: the same user can be running one run and
 - **Modular monolith:** one Next.js app (App Router) that serves pages and API, shipped as one Docker image (`output: "standalone"`). Same image runs on Lightsail now, ECS or Kubernetes later. Keep the app stateless.
 - **Feature blocks** in `src/modules/<feature>/`: business logic lives there. `index.ts` is the only public entry point; `schema.ts` holds that block's tables and is re-exported from `src/db/schema.ts`.
 - **Pages and route handlers are thin:** parse input, call a block, render.
-- **Outside services go behind adapters** in `src/adapters/` (email now; push later). Blocks never import a provider SDK.
+- **Outside services go behind adapters** in `src/adapters/` (email, push). Blocks never import a provider SDK.
 - **Database:** PostgreSQL via Drizzle ORM. Money is always integer cents.
-- **Background jobs** go in `src/worker/` (separate process; pg-boss planned).
+- **Background jobs** go in `src/worker/` (separate process, plain Node; anything it imports must avoid `.tsx` files).
 
 ## Code conventions
 

@@ -282,12 +282,12 @@ Notes:
 | App framework | **Next.js** (App Router), set up as a **PWA** | Pages and API in one project and one deploy. Installable, works on any phone |
 | Container build | Next.js `output: "standalone"` | Produces a small, self-contained Node server image |
 | Auth | **Magic links built in-house** (single-use link + session cookie, only hashes stored) | Fewer moving parts than an auth library; the verify page needs a tap so email scanners can't use up the link. Guests use a signed cookie per run |
-| Background jobs | **pg-boss** (job queue stored in Postgres), run as a small `worker` process from the same codebase | Cutoff reminders, push sends, data purges, with no Redis or extra service to pay for |
+| Background jobs | **A small worker loop** (`src/worker`) under a Postgres advisory lock: auto-lock, cutoff reminders, data purge | No queue library needed yet; safe with several copies. pg-boss can come in if jobs need retries |
 | DB access | **Drizzle ORM** + SQL migrations | Typed, lightweight, migrations live in the repo |
 | Database | **PostgreSQL** | Portable from a container to RDS/Aurora |
 | Realtime | Short polling first, then **Server-Sent Events** from a route handler | Live order updates without WebSocket infrastructure |
 | Email | **Amazon SES** | Very cheap per email, used for magic links |
-| Push | **Web Push (VAPID)** | Free, no SMS costs |
+| Push | **Web Push (VAPID) with empty "tickle" pushes**; the phone fetches the message from Chow Run | Free, no SMS costs, no extra packages, and message content never passes through Apple's or Google's push servers |
 | Reverse proxy / TLS | **Caddy** | Automatic HTTPS, one config file |
 | CI/CD | **GitHub Actions** → container image in **GHCR or ECR** | Free for public repos |
 | Local dev | `docker compose up` | Contributors are running in one command |

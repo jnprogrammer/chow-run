@@ -52,6 +52,8 @@ export {
   hasUsualFor,
   listHistory,
   runSquadId,
+  memberIdsForDevice,
+  memberIdForRun,
   type SquadRun,
   type HistoryEntry,
 } from "./account-service.ts";
@@ -67,3 +69,4 @@ export {
 } from "./conflict-service.ts";
 export { warningLabel, canNudge, APPEAL_NOTE_MAX, NUDGE_EVERY_HOURS } from "./conflict-rules.ts";
 export type { BoardAppeal } from "./view.ts";
+export { autoLockDue, sendCutoffReminders, purgeExpiredRuns, CUTOFF_REMINDER_MIN } from "./jobs.ts";

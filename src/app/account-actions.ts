@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { InputError } from "@/lib/input.ts";
 import { AuthError, requestMagicLink, safeNextPath, updateProfile, verifyMagicLink } from "@/modules/auth";
 import { saveUserHandle } from "@/modules/payments/server.ts";
-import { applyUsual, claimRuns, RunError, saveRunAsUsual } from "@/modules/runs";
+import { applyUsual, claimRuns, memberIdForRun, RunError, saveRunAsUsual } from "@/modules/runs";
+import { saveSubscription } from "@/modules/notify";
 import { createSquad, joinSquad, leaveSquad, refreshInvite, removeSquadMember, SquadError } from "@/modules/squads";
 import { addPreference, deleteUsual, removePreference } from "@/modules/usuals";
 import { allRunTokens, currentUser, runToken, setSessionCookie, signOutHere } from "./_lib/session.ts";
@@ -129,4 +130,15 @@ export async function removeSquadMemberAction(squadId: string, memberUserId: str
 
 export async function refreshInviteAction(squadId: string): Promise<ActionResult> {
   return attempt(async () => refreshInvite(squadId, (await signedIn()).id));
+}
+
+// ---------- alerts ----------
+
+/** Save this browser's push subscription: for a run (guests) and/or the account (squad alerts). */
+export async function subscribeAction(subscription: unknown, code?: string): Promise<ActionResult> {
+  return attempt(async () => {
+    const user = await currentUser();
+    const crewMemberId = code ? await memberIdForRun(code, await runToken(code)) : null;
+    await saveSubscription(subscription, { userId: user?.id ?? null, crewMemberId });
+  });
 }

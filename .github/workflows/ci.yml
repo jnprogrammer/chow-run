@@ -74,6 +74,8 @@ jobs:
         run: npm run build
       - name: Simulated crew run
         run: npm run e2e
+      - name: Background worker (one tick against the test database)
+        run: npm run worker -- --once
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4

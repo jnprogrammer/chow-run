@@ -5,6 +5,7 @@ import { platformFromUserAgent, type Platform } from "@/modules/runs";
 import { env } from "@/config/env.ts";
 import { redirect } from "next/navigation";
 import { endSession, SESSION_COOKIE, userForSession, type User } from "@/modules/auth";
+import { memberIdsForDevice } from "@/modules/runs";
 
 /**
  * Guest identity: one HttpOnly cookie per run, named after its join code, holding
@@ -61,4 +62,10 @@ export async function signOutHere(): Promise<void> {
   const jar = await cookies();
   await endSession(jar.get(SESSION_COOKIE)?.value);
   jar.delete(SESSION_COOKIE);
+}
+
+/** This browser's account (if signed in) and its spots on runs, for alerts. */
+export async function alertOwner(): Promise<{ userId: string | null; crewMemberIds: string[] }> {
+  const user = await currentUser();
+  return { userId: user?.id ?? null, crewMemberIds: await memberIdsForDevice(await allRunTokens(), user?.id ?? null) };
 }

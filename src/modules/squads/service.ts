@@ -157,3 +157,9 @@ export async function mySquadIds(db: Queryable, userId: string): Promise<string[
   const rows = await db.select({ id: squadMembers.squadId }).from(squadMembers).where(eq(squadMembers.userId, userId));
   return rows.map((r) => r.id);
 }
+
+/** Everyone in a squad (account ids), e.g. to tell them a run started. */
+export async function squadMemberUserIds(db: Queryable, squadId: string): Promise<string[]> {
+  const rows = await db.select({ userId: squadMembers.userId }).from(squadMembers).where(eq(squadMembers.squadId, squadId));
+  return rows.map((r) => r.userId);
+}
