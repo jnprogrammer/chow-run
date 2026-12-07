@@ -27,7 +27,7 @@ export function MemberControls({ code, member, payAfterRun, run }: { code: strin
       </button>
     </span>
   ) : (
-    <button type="button" className="link" onClick={() => setConfirmDecline(true)} aria-label={`Decline: ${name}`}>
+    <button type="button" className="link small muted" onClick={() => setConfirmDecline(true)} aria-label={`Decline: ${name}`}>
       Decline
     </button>
   );

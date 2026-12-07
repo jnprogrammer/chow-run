@@ -65,7 +65,7 @@ export function RunScreen({ initialView, started, extendByMin, limits, account =
       <header style={{ marginBottom: 8 }}>
         <div className="spread">
           <h1 style={{ fontSize: "1.6rem" }} data-testid="run-title">
-            {view.title}
+            {view.title.replace(/ (\d{1,2})$/, "\u00a0$1") /* keep "Dec 7" together */}
           </h1>
           {view.viewer ? <span className={view.viewer.role === "runner" ? "tag solid" : "tag"}>{view.viewer.role === "runner" ? "Running" : "Crew"}</span> : null}
         </div>

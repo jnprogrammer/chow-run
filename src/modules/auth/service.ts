@@ -19,6 +19,7 @@ import {
   isWellFormedSecret,
   linkExpiry,
   LINKS_PER_HOUR,
+  LINKS_PER_MINUTE_ALL,
   newSecret,
   normaliseEmail,
   safeNextPath,
@@ -52,6 +53,11 @@ export async function requestMagicLink(rawEmail: unknown, next: unknown, now = n
     .where(and(eq(magicLinks.email, email), gt(magicLinks.createdAt, hourAgo)));
   if ((recent?.n ?? 0) >= LINKS_PER_HOUR) {
     throw new AuthError("too_many", "That's a lot of links. Check your email, or try again in an hour.");
+  }
+  const minuteAgo = new Date(now.getTime() - 60_000);
+  const [everyone] = await db.select({ n: count() }).from(magicLinks).where(gt(magicLinks.createdAt, minuteAgo));
+  if ((everyone?.n ?? 0) >= LINKS_PER_MINUTE_ALL) {
+    throw new AuthError("too_many", "Lots of people are signing in right now. Try again in a minute.");
   }
   const token = newSecret();
   await db.insert(magicLinks).values({ email, tokenHash: hashSecret(token), createdAt: now, expiresAt: linkExpiry(now) });

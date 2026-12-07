@@ -204,6 +204,11 @@ export async function enterReceipt(code: string, token: unknown, raw: { subtotal
   } catch (e) {
     throw inputError("subtotal", e);
   }
+  // Once anyone has sent or settled a top-up or refund, changing the receipt would quietly
+  // change what they owe. Keep it fixed from then on.
+  if (run.status === "picked_up" && (await listPayments(db, run.id)).some((p) => p.settlementStatus !== "open")) {
+    throw new RunError("nothing_to_do", "Someone has already settled up, so the receipt can't change now.");
+  }
   await db
     .update(runs)
     .set({

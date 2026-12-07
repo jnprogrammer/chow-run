@@ -19,7 +19,7 @@ export async function runToken(code: string): Promise<string | undefined> {
 export async function setRunToken(code: string, token: string, expires: Date): Promise<void> {
   (await cookies()).set(runCookieName(code), token, {
     httpOnly: true,
-    secure: env.isProduction,
+    secure: env.isHttps,
     sameSite: "lax",
     path: "/",
     expires,
@@ -55,7 +55,7 @@ export async function requireUser(next: string): Promise<User> {
 }
 
 export async function setSessionCookie(token: string, expires: Date): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: env.isProduction, sameSite: "lax", path: "/", expires });
+  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: env.isHttps, sameSite: "lax", path: "/", expires });
 }
 
 export async function signOutHere(): Promise<void> {

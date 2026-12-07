@@ -77,6 +77,22 @@ jobs:
         run: npm run e2e
       - name: Background worker (one tick against the test database)
         run: npm run worker -- --once
+      - name: Phone screenshot tour (for design review)
+        if: always()
+        continue-on-error: true
+        run: TOUR=1 npx playwright test e2e/tour.spec.ts --retries=0
+      - name: Upload the tour
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-tour
+          path: tour/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Print the tour into the log (read-only way to review it)
+        if: always()
+        continue-on-error: true
+        run: node scripts/print-tour.mjs
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4

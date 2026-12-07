@@ -35,7 +35,10 @@ export function useRunView(initial: RunView) {
     }
   }, [initial.code]);
 
+  const closed = view.status === "closed";
   useEffect(() => {
+    // A closed run doesn't change any more: stop asking.
+    if (closed) return;
     const id = setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
     }, POLL_MS);
@@ -45,7 +48,7 @@ export function useRunView(initial: RunView) {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, closed]);
 
   return { view, refresh, gone };
 }

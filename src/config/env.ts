@@ -18,6 +18,13 @@ export const env = {
   get EMAIL_ADAPTER(): string {
     return process.env.EMAIL_ADAPTER ?? "console";
   },
+  /**
+   * Served over HTTPS (a real deployment). Decides secure-only cookies and whether
+   * dev-only helpers are allowed: a production build on home Wi-Fi (http) is still a test.
+   */
+  get isHttps(): boolean {
+    return (process.env.APP_URL ?? "").startsWith("https://");
+  },
   get isProduction(): boolean {
     return process.env.NODE_ENV === "production";
   },
