@@ -61,5 +61,36 @@ export function amountToSend(shareCents: Cents, runnerTipCents: Cents, isRunner:
   return isRunner ? 0 : shareCents + runnerTipCents;
 }
 
+/** Default estimated sales tax for up-front estimates: 8.00%, in basis points. The runner can change it. */
+export const DEFAULT_EST_TAX_BPS = 800;
+
+/**
+ * Pay-first: what a crew member pays before the runner leaves.
+ * items + estimated tax (rounded up, so estimates lean slightly high) + their runner tip.
+ */
+export function upfrontEstimate(itemsCents: Cents, estTaxBps: number, runnerTipCents: Cents): Cents {
+  assertCents(itemsCents, "itemsCents");
+  assertCents(runnerTipCents, "runnerTipCents");
+  if (!Number.isSafeInteger(estTaxBps) || estTaxBps < 0 || estTaxBps > 5000) {
+    throw new RangeError(`estTaxBps must be 0–5000 (0–50%), got ${estTaxBps}`);
+  }
+  return itemsCents + Math.ceil((itemsCents * estTaxBps) / 10_000) + runnerTipCents;
+}
+
+export type Settlement =
+  | { kind: "even" }
+  /** The crew member owes the runner a bit more. */
+  | { kind: "top_up"; cents: Cents }
+  /** The runner owes the crew member a bit back. */
+  | { kind: "refund"; cents: Cents };
+
+/** Compare what someone prepaid with their real share + tip, after the receipt. */
+export function settle(prepaidCents: Cents, shareCents: Cents, runnerTipCents: Cents): Settlement {
+  assertCents(prepaidCents, "prepaidCents");
+  const due = amountToSend(shareCents, runnerTipCents, false);
+  if (due === prepaidCents) return { kind: "even" };
+  return due > prepaidCents ? { kind: "top_up", cents: due - prepaidCents } : { kind: "refund", cents: prepaidCents - due };
+}
+
 /** Quick-pick runner tip amounts. The default is always 0. */
 export const RUNNER_TIP_PRESETS_CENTS: readonly Cents[] = [100, 200, 500];

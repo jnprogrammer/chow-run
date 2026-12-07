@@ -65,11 +65,13 @@ Four stages, matching the run's status (`open → locked → picked_up → close
    - Restaurant name, or a nickname for a one-of-a-kind local place.
    - Cutoff time with quick picks (15 / 30 / 45 min) or a custom time.
    - Payment methods they accept (saved handles pre-filled for account holders).
-   - Optional: **pay first for guests**.
+   - **Pay-first** (the default) or **pay-after** for a crew they trust. In pay-after runs they can still require guests or specific people to pay first.
+   - Estimated tax rate, remembered for next time, so up-front estimates are close.
    - Then one tap opens the phone's share sheet with the link and the 6-character code for the group chat.
 
 2. **Live board** (run is *open*)
    - Orders appear as they come in: "8 orders · cutoff in 12 min."
+   - Each order shows whether it's paid (**sent / confirmed**), so the runner knows before spending a cent. At the cutoff, unpaid orders are flagged and the runner chooses: **wait**, **drop them**, or **go anyway**.
    - New joiners with a payment warning show **Let in / Pay first / Decline**, and any **appeals** appear here to accept.
    - Extend the cutoff, or **lock early** when everyone's in.
 
@@ -79,9 +81,18 @@ Four stages, matching the run's status (`open → locked → picked_up → close
    - Tick each item **got / substituted / unavailable**. "Find it" sits on the run title if they need directions.
 
 4. **Settle up** (run is *picked up*)
-   - Enter subtotal, tax and any restaurant tip from the receipt. Shares are calculated instantly.
-   - Payment tracker: **owed → sent → confirmed** for each person, a private **nudge**, and **Got it** to confirm.
+   - Enter subtotal, tax and any restaurant tip from the receipt. Real shares are calculated instantly and compared with what each person prepaid.
+   - Small differences show as **top-ups** (crew owes a bit more) or **refunds** (runner owes a bit back). See *Settling the difference* below.
+   - In pay-after runs: the payment tracker (**owed → sent → confirmed**), a private **nudge**, and **Got it** to confirm.
    - **Close the run** once everyone's settled (or leave it open for stragglers; it auto-expires).
+
+### The crew's flow
+
+1. **Join:** tap the link in the group chat (or type the code) and land straight on the run: "McDonald's · Oct 31 · cutoff in 20 min." Guests type a name; an avatar is generated.
+2. **Order:** signed-in members can tap **My usual** to fill in their order in one tap. Everyone else types items with options, notes and a price from the menu board, plus an optional **backup choice**.
+3. **Tip and pay (pay-first runs):** a running total shows items + estimated tax. Add an optional runner tip ($1 / $2 / $5 / custom, default $0), then tap the runner's pay button and **I sent it**. Done; the food comes to them.
+4. **Edit until the cutoff:** changes after paying show the new estimate, and the difference is settled after the receipt.
+5. **After pickup:** a heads-up about any substitutions or unavailable items, then the final settle-up: usually nothing, sometimes a small top-up or a refund coming back.
 
 ### v0.2: accounts and squads
 - **Magic-link sign-in (optional):** email link, no passwords. Anonymous orders can be claimed into an account afterwards.
@@ -135,11 +146,24 @@ This is built for service members, so collect as little as possible.
 
 **Rule #1: Chow Run never touches money.** It does the maths, hands off to the payment app the crew already uses, and tracks who's settled. That keeps the project clear of payment licensing, fees, fraud liability and storing financial data.
 
-### What each person owes
-1. The runner enters the receipt: **subtotal, tax**, and any **restaurant tip** (e.g. delivery or sit-down; often $0 for pickup).
-2. Each crew member's share = their items + a share of tax and restaurant tip **in proportion to their items**.
-3. Shares are rounded to the cent using the largest-remainder method, so they always add up to the receipt total exactly.
-4. Each person then adds their own **runner tip** on top (see below).
+### Pay-first by default
+The runner is fronting the whole bill at the counter, and the restaurant won't split it. So by default **the crew pays before the runner leaves**.
+
+1. **Estimate:** each item has a price from the menu board, and the runner sets an estimated tax rate (remembered; default 8%). Up-front amount = items + estimated tax + the person's runner tip.
+2. **Prepay:** each person pays that amount with the runner's pay buttons before the cutoff and taps **I sent it**; the runner confirms.
+3. **Receipt:** after pickup, the runner enters **subtotal, tax**, and any **restaurant tip**. Each person's real share = their items + a share of tax and restaurant tip **in proportion to their items**, rounded with the largest-remainder method so shares add up to the receipt exactly.
+4. **Settle the difference** (below).
+
+**Pay-after** is a per-run option for crews that trust each other: nobody prepays, and everyone pays their real share after the receipt.
+
+**No escrow.** Holding money until the food arrives would make Chow Run a money transmitter (licences, banking partners, fees, fraud liability). Prepaying straight to the runner gets the same protection without the app ever holding funds.
+
+### Settling the difference
+- The app compares **what each person prepaid** with **their real share + tip** and shows the gap.
+- **Top-up:** if they owe a little more, they get a pay button for exactly that amount.
+- **Refund:** if the runner owes them, the runner sees "Refund $0.43 to JR" with a button for that person's payment app (or "hand back in cash").
+- **Waiving is a choice, never automatic:** the runner can tap "don't worry about it" on a top-up owed *to them*, and a crew member can tap "keep it" on a refund owed *to them*. Nobody's money is rounded away without their say-so.
+- Unavailable items are refunded the same way; substitutions adjust the share up or down.
 
 ### Runner tip ("thanks for running")
 - A separate line from any restaurant tip, chosen by each person on their own.
@@ -174,7 +198,8 @@ Payment link formats belong to those companies and can change. Keep them in one 
 
 **Late or missing payments**
 - **Nudge:** the runner can send one friendly, private reminder ("Your share for McDonald's · Oct 31 is $12.40"). No public lists, no shaming, and limited to one nudge per day.
-- **Pay-first runs:** a runner can require payment before they head out, either for the whole run or for specific people. Pay-first orders need a price on each item; the person pays that estimate up front, and any difference after the receipt is settled the usual way.
+- **Pay-first is the default,** so most of this only matters in **pay-after** runs. There, the runner can still require pay-first for specific people or for all guests.
+- Guests have no history, so runners can set **"pay first for guests"** on a pay-after run to close that gap.
 
 **Payment history warning (runners only)**
 For a crew member who repeatedly doesn't pay, runners get a heads-up when that person joins one of their runs:
@@ -194,7 +219,6 @@ A declined person gets one chance to make their case on that run:
 - **Nothing is paid until the runner accepts.** If accepted, the order joins as **pay-first**: the person pays the estimate plus pre-tip with the usual pay buttons, and the runner confirms before heading out. Any difference after the receipt is settled as normal.
 - The pre-tip is private, like any runner tip: only the person and the runner see it.
 - Chow Run still never moves money. An appeal is an offer, not a charge.
-- Guests have no history, so runners can set **"pay first for guests"** on a run to close that gap.
 
 ### Privacy
 - Payment handles are shown only to the crew on runs where that person is the runner.
@@ -213,6 +237,7 @@ menu_items       id, restaurant_id, name, base_price, options_json   -- v0.3
 runs             id, squad_id (nullable), runner_id, restaurant_id | restaurant_name,
                  title (default "<restaurant> · <date>", editable),
                  short_code, status (open|locked|picked_up|closed),
+                 pay_mode (pay_first|pay_after), est_tax_bps,
                  cutoff_at, tax_cents, tip_cents, created_at, expires_at
 
 crew_members     id, run_id, user_id (nullable), guest_name, guest_avatar_seed, guest_token_hash
@@ -220,7 +245,8 @@ order_items      id, crew_member_id, item_name, options, notes, qty, price_cents
                  backup_choice, pickup_status (pending|got|substituted|unavailable),
                  substitute_note
 
-payments         id, run_id, crew_member_id, share_cents, runner_tip_cents,
+payments         id, run_id, crew_member_id, prepaid_cents, share_cents, runner_tip_cents,
+                 settlement (none|top_up|refund|settled|waived),
                  status (owed|sent|confirmed), method (venmo|cashapp|paypal|zelle|cash),
                  pay_first (bool), last_nudged_at, sent_at, confirmed_at
                  -- crew_members also gets: status (joined|declined|appealed),
@@ -339,7 +365,7 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 |---|---|---|
 | **M0: scaffolding** | Next.js project, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
 | **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock, Playwright simulated-crew test | The simulated crew test passes in CI, then a real squad completes a real chow run |
-| **M2: money** | Receipt split, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
+| **M2: money** | Pay-first estimates, receipt split, settle-the-difference, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
 | **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS | Public URL in use |
 | **M4: accounts** | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
 | **M5: notifications** | Web Push | Squad gets pinged when a run starts |
@@ -347,6 +373,7 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 
 ## 12. Decisions
 
+- [x] **Pay-first by default:** the crew prepays estimate + tip before the runner leaves; differences settle after the receipt. Pay-after is optional. No escrow.
 - [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
 - [x] **Avatars:** no photos. Browser-generated identicons from a random seed, with reroll.
 - [x] **Non-payers:** factual, runner-only, squad-scoped warning that clears on payment and fades after 60 days. Runners choose "let in," "pay first," or "decline on this run." A declined person can send one appeal per run: pay up front plus an optional pre-tip and note. No app-wide bans.

@@ -1,8 +1,38 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitReceipt, amountToSend } from "./split.ts";
+import { splitReceipt, amountToSend, upfrontEstimate, settle } from "./split.ts";
 import { payAction } from "./links.ts";
 import { formatUsd, toDecimalString } from "./money.ts";
+
+test("pay-first estimate is items + estimated tax (rounded up) + tip", () => {
+  assert.equal(upfrontEstimate(1000, 800, 0), 1080);
+  assert.equal(upfrontEstimate(999, 825, 200), 999 + 83 + 200); // 82.4175 rounds up to 83
+  assert.equal(upfrontEstimate(0, 800, 300), 300);
+  assert.throws(() => upfrontEstimate(1000, -1, 0));
+  assert.throws(() => upfrontEstimate(1000, 800.5, 0));
+});
+
+test("settling compares prepaid with real share + tip", () => {
+  assert.deepEqual(settle(1280, 1080, 200), { kind: "even" });
+  assert.deepEqual(settle(1280, 1105, 200), { kind: "top_up", cents: 25 });
+  assert.deepEqual(settle(1280, 1037, 200), { kind: "refund", cents: 43 });
+});
+
+test("pay-first end to end: estimates, receipt, and settlements balance out", () => {
+  const items = { a: 899, b: 1249, c: 650 };
+  const tips = { a: 200, b: 0, c: 100 };
+  const prepaid = Object.fromEntries(
+    Object.entries(items).map(([id, cents]) => [id, upfrontEstimate(cents, 800, tips[id as keyof typeof tips])]),
+  );
+  const shares = splitReceipt({ itemsCents: items, taxCents: 207, restaurantTipCents: 0 });
+  let runnerNet = 0; // what the runner ends up with beyond the receipt
+  for (const id of Object.keys(items)) {
+    const s = settle(prepaid[id]!, shares[id]!, tips[id as keyof typeof tips]);
+    const adjustment = s.kind === "top_up" ? s.cents : s.kind === "refund" ? -s.cents : 0;
+    runnerNet += prepaid[id]! + adjustment;
+  }
+  assert.equal(runnerNet, 899 + 1249 + 650 + 207 + 300); // receipt total + tips, to the cent
+});
 
 test("money formats cents", () => {
   assert.equal(toDecimalString(1250), "12.50");
