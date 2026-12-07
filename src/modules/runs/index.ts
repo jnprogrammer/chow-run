@@ -8,6 +8,7 @@ export {
   EXTEND_BY_MIN,
   MAX_CUTOFF_MIN,
   RUN_RETENTION_DAYS,
+  MAX_CREW_PER_RUN,
   effectiveStatus,
   minutesLeft,
   type RunStatus,

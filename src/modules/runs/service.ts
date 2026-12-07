@@ -6,7 +6,7 @@
 import { and, eq, gt } from "drizzle-orm";
 import { getDb, type Queryable } from "../../db/client.ts";
 import { cleanText, InputError } from "../../lib/input.ts";
-import { cleanDisplayName, findCrewMemberByToken, insertCrewMember, isValidAvatarSeed, type CrewMember } from "../crew/index.ts";
+import { cleanDisplayName, findCrewMemberByToken, insertCrewMember, isValidAvatarSeed, listCrewMembers, type CrewMember } from "../crew/index.ts";
 import {
   countItemsForMember,
   deleteOrderItem,
@@ -29,6 +29,7 @@ import {
   DENIAL_MESSAGES,
   effectiveStatus,
   extendedCutoff,
+  MAX_CREW_PER_RUN,
   parseCutoffMinutes,
   runExpiry,
   type Denial,
@@ -38,7 +39,7 @@ import {
 
 export type Run = typeof runs.$inferSelect;
 
-export type RunErrorCode = "not_found" | "too_many_items" | "item_not_found" | "needs_prices" | "nothing_to_do" | Denial;
+export type RunErrorCode = "not_found" | "too_many_items" | "item_not_found" | "needs_prices" | "nothing_to_do" | "run_full" | Denial;
 
 /** Something the caller can't do. The message is safe to show. */
 export class RunError extends Error {
@@ -208,6 +209,9 @@ export async function joinRun(
   const { run } = await authorise(db, code, token, "join", now);
   const displayName = cleanDisplayName(input.displayName);
   const avatarSeed = isValidAvatarSeed(input.avatarSeed) ? input.avatarSeed : newAvatarSeed();
+  if ((await listCrewMembers(db, run.id)).length >= MAX_CREW_PER_RUN) {
+    throw new RunError("run_full", `This run already has ${MAX_CREW_PER_RUN} people on it. Start your own run, or catch the next one.`);
+  }
   const created = await insertCrewMember(db, { runId: run.id, role: "crew", displayName, avatarSeed, userId: account?.userId ?? null });
   return { run, ...created };
 }

@@ -11,6 +11,8 @@ export const MAX_CUTOFF_MIN = 12 * 60;
 export const EXTEND_BY_MIN = 10;
 /** Detailed run data is purged after this (plan §5; still an open decision). */
 export const RUN_RETENTION_DAYS = 30;
+/** Everyone on one run, runner included. Stops a shared code being used to flood a run. */
+export const MAX_CREW_PER_RUN = 50;
 
 const MINUTE = 60_000;
 

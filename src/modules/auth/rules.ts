@@ -6,6 +6,8 @@ import { createHash, randomBytes } from "node:crypto";
 export const LINK_TTL_MIN = 15;
 export const SESSION_DAYS = 90;
 export const LINKS_PER_HOUR = 5;
+/** Across everyone: stops the sign-in form being used to send lots of email. */
+export const LINKS_PER_MINUTE_ALL = 30;
 export const SESSION_COOKIE = "chowrun_session";
 
 /** 256 random bits, URL-safe. Used for sign-in links and session cookies. */
