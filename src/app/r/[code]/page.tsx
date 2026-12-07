@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { EXTEND_BY_MIN, getRunView, normaliseCode } from "@/modules/runs";
 import { NAME_MAX } from "@/modules/crew";
 import { ITEM_MAX, NOTES_MAX, QTY_MAX } from "@/modules/orders";
-import { requestPlatform, runToken } from "@/app/_lib/session.ts";
+import { hasUsualFor } from "@/modules/runs";
+import { NEW_MEMBER_NAME } from "@/modules/auth";
+import { currentUser, requestPlatform, runToken } from "@/app/_lib/session.ts";
 import { RunScreen } from "./RunScreen.tsx";
 
 export const dynamic = "force-dynamic";
@@ -38,12 +40,22 @@ export default async function RunPage({
     );
   }
 
+  const user = await currentUser();
+  const account = user
+    ? {
+        displayName: user.displayName === NEW_MEMBER_NAME ? "" : user.displayName,
+        avatarSeed: user.avatarSeed,
+        hasUsual: await hasUsualFor(user.id, view.restaurantName),
+      }
+    : null;
+
   return (
     <main>
       <p>
         <Link href="/">← Home</Link>
       </p>
       <RunScreen
+        account={account}
         initialView={view}
         started={started === "1"}
         extendByMin={EXTEND_BY_MIN}

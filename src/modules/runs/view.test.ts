@@ -81,3 +81,14 @@ test("every viewer gets a money view, private to them", () => {
   assert.ok(crew.money.mine);
   assert.equal(crew.myItems[0]!.pickupStatus, "pending");
 });
+
+test("preferences reach the runner's board and nobody else", () => {
+  const withPrefs: RunData = {
+    ...data,
+    members: data.members.map((m) => (m.id === "a" ? { ...m, preferences: [{ kind: "allergy" as const, value: "peanuts" }] } : m)),
+  };
+  const runner = buildRunView(withPrefs, "r", now, "other");
+  assert.deepEqual(runner.board!.members.find((m) => m.id === "a")!.preferences, [{ kind: "allergy", value: "peanuts" }]);
+  const crew = buildRunView(withPrefs, "b", now, "other");
+  assert.ok(!JSON.stringify(crew).includes("peanuts"));
+});

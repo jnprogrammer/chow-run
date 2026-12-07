@@ -1,3 +1,25 @@
-// Public entry point for the auth block: optional accounts and magic links.
-// Logic arrives in milestone M4 (Auth.js email provider + the email adapter).
-export {};
+// Public entry point for the auth block: optional accounts with magic-link sign-in.
+// Server code only (it touches the database); client components may import types.
+export {
+  newSecret,
+  hashSecret,
+  isWellFormedSecret,
+  normaliseEmail,
+  safeNextPath,
+  signInEmail,
+  SESSION_COOKIE,
+  SESSION_DAYS,
+  LINK_TTL_MIN,
+} from "./rules.ts";
+export {
+  requestMagicLink,
+  verifyMagicLink,
+  userForSession,
+  endSession,
+  updateProfile,
+  getUsers,
+  AuthError,
+  DISPLAY_NAME_MAX,
+  NEW_MEMBER_NAME,
+  type User,
+} from "./service.ts";

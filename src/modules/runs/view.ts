@@ -38,6 +38,8 @@ export interface ViewPerson {
 
 export interface ViewMember extends ViewPerson {
   items: ViewItem[];
+  /** Allergies, things to avoid, swaps (account holders). Runner only. */
+  preferences: { kind: "allergy" | "avoid" | "substitute"; value: string }[];
 }
 
 /** A consolidated group with ready-to-show labels ("3× #2 combo (large)"). */
@@ -49,6 +51,8 @@ export interface BoardGroup extends ItemGroup {
 export interface RunView {
   code: string;
   title: string;
+  /** Free text the runner typed (or null for a nicknamed run). */
+  restaurantName: string | null;
   status: RunStatus;
   /** ISO time, so the browser can count down. */
   cutoffAt: string | null;
@@ -78,7 +82,14 @@ export interface RunData {
     estTaxBps?: number;
     receipt?: Receipt | null;
   };
-  members: { id: string; role: CrewRole; displayName: string; avatarSeed: string; status?: "joined" | "declined" | "dropped" }[];
+  members: {
+    id: string;
+    role: CrewRole;
+    displayName: string;
+    avatarSeed: string;
+    status?: "joined" | "declined" | "dropped";
+    preferences?: { kind: "allergy" | "avoid" | "substitute"; value: string }[];
+  }[];
   payments?: MoneyPaymentRow[];
   handles?: MoneyHandleRow[];
   /** Every item on the run with its owner's id. */
@@ -116,7 +127,7 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
   let board: RunView["board"] = null;
   if (isRunner) {
     const boardMembers = members
-      .map((m) => ({ ...person(m), items: itemsByMember.get(m.id) ?? [] }))
+      .map((m) => ({ ...person(m), items: itemsByMember.get(m.id) ?? [], preferences: m.preferences ?? [] }))
       // Runner first, then crew with orders, then crew still deciding.
       .sort((a, b) => Number(b.role === "runner") - Number(a.role === "runner") || Number(b.items.length > 0) - Number(a.items.length > 0));
     const nameOf = new Map(members.map((m) => [m.id, m.displayName]));
@@ -132,6 +143,7 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
   return {
     code: data.run.shortCode,
     title: data.run.title,
+    restaurantName: data.run.restaurantName,
     status: effectiveStatus(data.run, now),
     cutoffAt: data.run.cutoffAt?.toISOString() ?? null,
     findItUrl: canFindIt(data.run.restaurantName) ? findItUrl(data.run.restaurantName!, platform) : null,

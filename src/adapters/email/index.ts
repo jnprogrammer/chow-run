@@ -1,5 +1,6 @@
 import { env } from "../../config/env.ts";
 import { consoleEmailSender } from "./console.ts";
+import { outboxEmailSender } from "./outbox.ts";
 
 /**
  * Adapters wrap outside services so they can be swapped without touching
@@ -20,7 +21,13 @@ export function getEmailSender(): EmailSender {
     case "console":
       if (env.isProduction) throw new Error("The console email adapter is for development only.");
       return consoleEmailSender;
-    // case "ses": return sesEmailSender;   // added with magic links (milestone M4)
+    case "outbox": {
+      // Test-only, and only when explicitly configured (the simulated crew tests use it).
+      const dir = process.env.EMAIL_OUTBOX_DIR;
+      if (!dir) throw new Error("EMAIL_ADAPTER=outbox needs EMAIL_OUTBOX_DIR.");
+      return outboxEmailSender(dir);
+    }
+    // case "ses": return sesEmailSender;   // added when going live on AWS
     default:
       throw new Error(`Unknown EMAIL_ADAPTER "${env.EMAIL_ADAPTER}"`);
   }

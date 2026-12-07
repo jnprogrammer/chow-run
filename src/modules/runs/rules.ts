@@ -65,7 +65,8 @@ export type RunAction =
   | "receipt" // runner: enter the receipt (moves the run to picked_up)
   | "settle" // crew: top-up sent, refund received / kept
   | "settle_runner" // runner: top-up received / waived, refund sent
-  | "close"; // runner: finish the run
+  | "close" // runner: finish the run
+  | "save_usual"; // save your order on this run as "My usual"
 
 export type Denial = "not_on_run" | "runner_only" | "crew_only" | "run_locked" | "wrong_stage" | "already_joined";
 
@@ -86,6 +87,7 @@ const RULES: Record<RunAction, { who: Who; when: readonly RunStatus[] }> = {
   settle: { who: "crew", when: ["picked_up"] },
   settle_runner: { who: "runner", when: ["picked_up"] },
   close: { who: "runner", when: ["picked_up"] },
+  save_usual: { who: "member", when: ["open", "locked", "picked_up", "closed"] },
 };
 
 /** M1 actions all need an open run; their "wrong stage" is the run being locked. */
