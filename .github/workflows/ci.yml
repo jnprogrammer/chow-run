@@ -69,7 +69,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Migrate
-        run: npm run db:migrate
+        # The same migration runner production uses (not drizzle-kit).
+        run: npm run db:migrate:prod
       - name: Build
         run: npm run build
       - name: Simulated crew run
@@ -83,3 +84,52 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # The production images: build both, migrate a real database with the worker image,
+  # boot the app image and check its health endpoints. Also validates deploy/compose.yml.
+  images:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chowrun
+          POSTGRES_PASSWORD: chowrun # throwaway CI database
+          POSTGRES_DB: chowrun
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chowrun -d chowrun"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://chowrun:chowrun@localhost:5432/chowrun
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app image
+        run: docker build --target run -t chowrun-app .
+      - name: Build the worker image
+        run: docker build --target worker -t chowrun-worker .
+      - name: Migrate with the worker image
+        run: docker run --rm --network host -e DATABASE_URL chowrun-worker node src/db/migrate.ts
+      - name: One worker tick
+        run: docker run --rm --network host -e DATABASE_URL chowrun-worker node src/worker/index.ts --once
+      - name: Push keys from the worker image
+        run: docker run --rm chowrun-worker node scripts/vapid-keys.ts | grep -q '^VAPID_PUBLIC_KEY=B'
+      - name: Boot the app image
+        run: |
+          docker run -d --name app --network host -e DATABASE_URL -e APP_URL=http://localhost:3000 -e EMAIL_ADAPTER=outbox -e EMAIL_OUTBOX_DIR=/tmp chowrun-app
+          for i in $(seq 1 30); do curl -fs http://localhost:3000/api/healthz && break; sleep 2; done
+          curl -fs http://localhost:3000/api/healthz
+          curl -fs http://localhost:3000/api/readyz
+          curl -fsI http://localhost:3000/ | grep -i '^permissions-policy:.*geolocation=()'
+          curl -fs http://localhost:3000/privacy | grep -q 'What we never collect'
+      - name: App logs
+        if: failure()
+        run: docker logs app || true
+      - name: Production compose file is valid
+        run: |
+          cp deploy/.env.example deploy/.env
+          docker compose -f deploy/compose.yml config -q
+          rm deploy/.env
+      - name: Deploy scripts parse
+        run: for f in deploy/*.sh; do bash -n "$f"; done

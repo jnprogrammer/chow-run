@@ -14,7 +14,8 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 - **Accounts built:** optional magic-link sign-in (in-house; `auth` block), profile, saved pay handles, squads with invite links (`squads` block), squad runs on the home screen, "My usual" and preferences (`usuals` block), order history. Locally, sign-in links are printed in the `npm run dev` terminal; CI uses `EMAIL_ADAPTER=outbox`.
 - **Conflict handling built:** nudges (one a day, private), pay-after runs with pay-first for guests or specific people, runner-only payment-history warnings (squad runs, 7–60 days, clears on payment), decline per run (no bans), one appeal per run with a pre-tip. Pure rules in `runs/conflict-rules.ts`; reading a run lives in `runs/view-service.ts`.
 - **Alerts and worker built:** `notify` block stores alerts and wakes browsers with empty Web Push "tickles" (VAPID signed with node:crypto, `src/adapters/push`); the service worker (`public/sw.js`) fetches the message from `/api/notifications`. Alerts: squad run started, cutoff in 10 min, food's here, nudge, appeal. Worker (`src/worker`, `npm run worker`) auto-locks, sends cutoff reminders and purges expired data under a Postgres advisory lock. `npm run push:keys` makes VAPID keys.
-- **Next:** going live on AWS (Lightsail, domain, HTTPS, backups, SES, privacy page).
+- **Go-live kit built:** `deploy/` (Compose for one Lightsail server: Caddy HTTPS, app, worker, Postgres, one-shot migrate; `setup.sh`, `update.sh`, `backup.sh` to S3), images published to GHCR by `.github/workflows/images.yml`, SES email via hand-rolled SigV4 (`src/adapters/aws`), production migrator (`src/db/migrate.ts`), security headers in `next.config.ts`, `/privacy`. Steps for the AWS side: `docs/DEPLOY.md`.
+- **Next:** the maintainer runs `docs/DEPLOY.md`; then a real squad uses it.
 - **No new npm packages can be added from the cloud session** (no network for installs; `npm ci` needs the lockfile to match). Prefer node built-ins, or add packages from the Mac and commit `package-lock.json`.
 
 ## Hard rules (never break these)
@@ -66,6 +67,7 @@ npm run e2e           # Playwright simulated crew (needs the database up and mig
 npm run build
 npm run db:generate   # SQL migrations from the schema
 npm run db:migrate
+npm run db:migrate:prod # the production migrator (used by CI and deploy)
 docker compose up -d db
 ```
 

@@ -352,3 +352,15 @@ test("pay after, pay-first for one person, nudge, decline and appeal", async ({ 
     await p.context.close();
   }
 });
+
+test("security headers and the privacy page", async ({ page }) => {
+  const res = await page.goto("/");
+  const headers = res!.headers();
+  // OPSEC: the browser itself refuses location, camera and microphone.
+  expect(headers["permissions-policy"]).toContain("geolocation=()");
+  expect(headers["permissions-policy"]).toContain("camera=()");
+  expect(headers["referrer-policy"]).toBe("no-referrer");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { name: "What we never collect" })).toBeVisible();
+});

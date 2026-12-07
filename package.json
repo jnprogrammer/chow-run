@@ -21,7 +21,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "worker": "node src/worker/index.ts",
-    "push:keys": "node scripts/vapid-keys.ts"
+    "push:keys": "node scripts/vapid-keys.ts",
+    "db:migrate:prod": "node src/db/migrate.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",

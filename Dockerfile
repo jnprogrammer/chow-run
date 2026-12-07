@@ -20,11 +20,17 @@ ENV NODE_ENV=production
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json ./
 COPY --chown=node:node src ./src
+# Migrations and the key generator run from this image too:
+#   node src/db/migrate.ts      node scripts/vapid-keys.ts
+COPY --chown=node:node drizzle ./drizzle
+COPY --chown=node:node scripts ./scripts
+LABEL org.opencontainers.image.source="https://github.com/jnprogrammer/chow-run"
 USER node
 CMD ["node", "src/worker/index.ts"]
 
 # The web app (default target).
 FROM node:22-alpine AS run
+LABEL org.opencontainers.image.source="https://github.com/jnprogrammer/chow-run"
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
