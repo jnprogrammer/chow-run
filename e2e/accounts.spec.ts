@@ -65,7 +65,7 @@ test("accounts, squads, usuals and preferences", async ({ browser }) => {
   // A used link can't be used again.
   await rae.page.goto(raeLink);
   await rae.page.getByRole("button", { name: "Finish signing in" }).click();
-  await expect(rae.page.getByRole("alert")).toContainText("already used");
+  await expect(rae.page.getByText(/expired or was already used/)).toBeVisible();
 
   // Saved handles are copied onto every run Rae starts.
   await rae.page.goto("/me");
