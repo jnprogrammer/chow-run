@@ -103,7 +103,7 @@ export function RunScreen({ initialView, started, extendByMin, limits, account =
         <>
           <section className="card">
             <h2>Your order</h2>
-            <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
+            <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} menu={view.menu} />
             {open ? <p className="muted small">You can change your order until the cutoff.</p> : null}
             <UsualControls view={view} account={account} refresh={refresh} />
           </section>

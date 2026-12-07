@@ -103,7 +103,7 @@ Four stages, matching the run's status (`open → locked → picked_up → close
 - **Notifications:** Web Push for "run started," "cutoff in 10 min," "food's here," and "you owe $X." No SMS cost.
 
 ### v0.3 and later
-- Saved restaurant menus with prices, contributed by the squad.
+- ✅ Saved restaurant menus with prices: built automatically from what the squad orders on squad runs, offered as tap-to-fill quick picks.
 - Multiple runners or multiple restaurants per run.
 - Recurring runs ("Taco Tuesday").
 - Basic stats (most popular items, who runs the most).
@@ -369,7 +369,7 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 | **M3: deploy** 🧰 kit ready | Stage 0 on Lightsail, backups, domain + HTTPS (kit in `deploy/`, steps in `docs/DEPLOY.md`) | Public URL in use |
 | **M4: accounts** ✅ | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
 | **M5: notifications** ✅ | Web Push | Squad gets pinged when a run starts |
-| **M6: polish** ✅ | Pay links, history, phone screenshot tour (menus with prices still to come) | — |
+| **M6: polish** ✅ | Pay links, history, squad menus with prices (built automatically from squad runs), phone screenshot tour | — |
 
 ## 12. Decisions
 

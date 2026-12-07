@@ -133,6 +133,21 @@ test("accounts, squads, usuals and preferences", async ({ browser }) => {
   await alpha.page.getByRole("button", { name: "Add my usual" }).click();
   await expect(alpha.page.getByTestId("my-items")).toContainText("Burrito");
 
+  // Squad menu: the next squad run at Chipotle offers what the squad ordered, with the price.
+  await rae.page.goto("/squads");
+  await rae.page.getByRole("link", { name: /Second squad/ }).click();
+  await rae.page.getByRole("link", { name: "Start a run for Second squad" }).click();
+  await rae.page.getByLabel("Restaurant").fill("Chipotle");
+  await rae.page.getByRole("button", { name: "Start the run" }).click();
+  const squadCode = (await rae.page.getByTestId("run-code").textContent())!.trim();
+  await alpha.page.goto(`/r/${squadCode}`);
+  await alpha.page.getByRole("button", { name: "Join", exact: true }).click();
+  await expect(alpha.page.getByTestId("squad-menu")).toContainText("Burrito · $10.00");
+  await alpha.page.getByRole("button", { name: "Quick pick: Burrito · $10.00" }).click();
+  const form = alpha.page.getByRole("form", { name: "Add an item" });
+  await expect(form.getByLabel("Item")).toHaveValue("Burrito");
+  await expect(form.getByLabel("Price")).toHaveValue("10.00");
+
   // History lists Alpha's runs.
   await alpha.page.goto("/me/history");
   await expect(alpha.page.getByTestId("history")).toContainText("Chipotle");

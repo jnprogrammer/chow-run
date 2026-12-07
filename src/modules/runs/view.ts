@@ -74,6 +74,8 @@ export interface RunView {
   viewerNotice: "dropped" | "declined" | null;
   /** Payments, as this viewer may see them. */
   money: MoneyView;
+  /** The squad's usual picks at this restaurant (squad runs, people on the run only). */
+  menu: { itemName: string; options: string; priceCents: number | null }[];
   /** For someone the runner declined: their one appeal. */
   appeal: { status: "none" | "pending" | "accepted"; estimateCents: number | null } | null;
   /** Runner only. */
@@ -117,6 +119,7 @@ export interface RunData {
   }[];
   payments?: MoneyPaymentRow[];
   handles?: MoneyHandleRow[];
+  menu?: { itemName: string; options: string; priceCents: number | null }[];
   /** Every item on the run with its owner's id. */
   items: (ViewItem & { crewMemberId: string })[];
 }
@@ -197,6 +200,7 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
     orderCountLabel: ordersLabel(orderCount),
     viewer: me ? person(me) : null,
     viewerNotice,
+    menu: me ? (data.menu ?? []) : [],
     appeal:
       removed && removed.status === "declined"
         ? { status: removed.appeal?.status ?? "none", estimateCents: estimateOf(itemsOf(removed.id)) }
