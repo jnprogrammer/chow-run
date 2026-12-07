@@ -20,7 +20,7 @@ export interface EmailSender {
 export function getEmailSender(): EmailSender {
   switch (env.EMAIL_ADAPTER) {
     case "console":
-      if (env.isProduction) throw new Error("The console email adapter is for development only.");
+      if (env.isHttps) throw new Error("The console email adapter is for testing only, not a live site.");
       return consoleEmailSender;
     case "outbox": {
       // Test-only, and only when explicitly configured (the simulated crew tests use it).

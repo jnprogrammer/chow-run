@@ -22,7 +22,8 @@
     "db:studio": "drizzle-kit studio",
     "worker": "node src/worker/index.ts",
     "push:keys": "node scripts/vapid-keys.ts",
-    "db:migrate:prod": "node src/db/migrate.ts"
+    "db:migrate:prod": "node src/db/migrate.ts",
+    "field": "npm run build && cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/ && HOSTNAME=0.0.0.0 node --env-file=.env.local .next/standalone/server.js"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
