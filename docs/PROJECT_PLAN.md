@@ -99,7 +99,7 @@ Notes:
 ## 6. Architecture: start small, stay modular, scale later
 
 ### Guiding principles
-1. **One deployable at first** (a *modular monolith*): a single API service with clear internal modules (`auth`, `squads`, `runs`, `orders`, `payments`, `notifications`). Any of them can be split into its own service later, but not before there's a reason to.
+1. **One deployable at first** (a *modular monolith*): a single **Next.js** app that serves both the pages and the API, with clear internal modules (`auth`, `squads`, `runs`, `orders`, `payments`, `notifications`). Business logic lives in plain TypeScript modules, not inside page or route files, so any module, or the whole API, can be split into its own service later. Don't split before there's a reason to.
 2. **Containers from day one.** If it runs in Docker, it can run on a $5 server, ECS, or Kubernetes without a rewrite. This is what keeps the Kubernetes path open.
 3. **Stateless app servers** (12-factor): config comes from env vars, sessions live in the database, and nothing important stays on local disk. You can then run 1 copy or 50.
 4. **Postgres** as the single source of truth. It's relational data, and Postgres runs anywhere from a container to RDS or Aurora.
@@ -110,11 +110,13 @@ Notes:
 | Layer | Choice | Why |
 |---|---|---|
 | Language | **TypeScript** everywhere | One language front and back, and easiest for open-source contributors |
-| Frontend | **React + Vite**, built as a **PWA** | A static build, so hosting is close to free. Installable, works on any phone |
-| API | **Node.js + Fastify** | Small, fast, easy to containerise |
+| App framework | **Next.js** (App Router), set up as a **PWA** | Pages and API in one project and one deploy. Installable, works on any phone |
+| Container build | Next.js `output: "standalone"` | Produces a small, self-contained Node server image |
+| Auth | **Auth.js** (email magic-link provider) + database sessions | Magic links without building auth yourself. Guests use a signed cookie |
+| Background jobs | **pg-boss** (job queue stored in Postgres), run as a small `worker` process from the same codebase | Cutoff reminders, push sends, data purges, with no Redis or extra service to pay for |
 | DB access | **Drizzle ORM** + SQL migrations | Typed, lightweight, migrations live in the repo |
 | Database | **PostgreSQL** | Portable from a container to RDS/Aurora |
-| Realtime | Short polling first, then **Server-Sent Events** | Live order updates without WebSocket infrastructure |
+| Realtime | Short polling first, then **Server-Sent Events** from a route handler | Live order updates without WebSocket infrastructure |
 | Email | **Amazon SES** | Very cheap per email, used for magic links |
 | Push | **Web Push (VAPID)** | Free, no SMS costs |
 | Reverse proxy / TLS | **Caddy** | Automatic HTTPS, one config file |
@@ -124,21 +126,20 @@ Notes:
 ### Growth path
 
 **Stage 0: launch (~$5–12/month)**
-- One **Amazon Lightsail** Linux instance running Docker Compose: Caddy + API + Postgres.
-- Frontend served by Caddy (or S3 + CloudFront).
+- One **Amazon Lightsail** Linux instance running Docker Compose: Caddy + Next.js app + worker + Postgres.
 - Nightly `pg_dump` to S3, plus Lightsail automatic snapshots.
 - Lightsail Linux bundles start around $5, $7 and $12/month, and AWS has offered the first months free on these plans. Check current pricing before you launch.
 
 **Stage 1: real traffic (~$40–80/month)**
 - Move Postgres to **RDS** (managed backups, failover).
-- Run the API on **ECS Fargate** behind an Application Load Balancer, 2+ tasks.
-- Frontend on **S3 + CloudFront**.
+- Run the Next.js app on **ECS Fargate** behind an Application Load Balancer, 2+ tasks, plus 1 worker task.
+- **CloudFront** in front to cache static assets.
 - Same container image as Stage 0, just a different place to run it.
 
 **Stage 2: it went viral (Kubernetes)**
 - **EKS**, with the same image deployed via Helm chart or Kustomize.
-- Horizontal Pod Autoscaler on the API, **Aurora PostgreSQL** + read replicas, **ElastiCache (Redis)** for SSE fan-out and rate limiting.
-- Split out a module only once it's clearly the bottleneck. Notifications is the likely first candidate.
+- Horizontal Pod Autoscaler on the app, **Aurora PostgreSQL** + read replicas, **ElastiCache (Redis)** for SSE fan-out and rate limiting.
+- Split out a module only once it's clearly the bottleneck. Notifications is the likely first candidate. If the API needs to scale separately from the pages, move it into its own service; the modules are already separate, so that's a move, not a rewrite.
 - EKS charges a monthly fee for the control plane before you run anything, which is why it's the last step rather than the first.
 
 What makes this work: **the app never knows where it's running.** Keep it stateless and configured by env vars, ship it as one image with health checks (`/healthz`, `/readyz`), and each stage is just a hosting change.
@@ -147,11 +148,12 @@ What makes this work: **the app never knows where it's running.** Keep it statel
 
 ```
 chow-run/
-├─ apps/
-│  ├─ web/            # React PWA
-│  └─ api/            # Fastify API (modules: auth, squads, runs, orders, payments, notify)
-├─ packages/
-│  └─ shared/         # shared types, money/tax-split logic, validation schemas
+├─ src/
+│  ├─ app/            # Next.js pages + API route handlers (thin: call into modules)
+│  ├─ modules/        # business logic: auth, squads, runs, orders, payments, notify
+│  ├─ db/             # Drizzle schema + migrations
+│  └─ worker/         # background job runner (pg-boss)
+├─ public/            # PWA manifest, icons, service worker
 ├─ infra/
 │  ├─ compose/        # docker-compose for dev + Stage 0
 │  ├─ tofu/           # IaC for Stage 1+
@@ -168,7 +170,7 @@ chow-run/
 
 | Milestone | Scope | Done when |
 |---|---|---|
-| **M0: scaffolding** | Monorepo, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
+| **M0: scaffolding** | Next.js project, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
 | **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock | A real squad completes a real chow run |
 | **M2: money** | Tax/tip split, paid tracking, receipt-matching totals | Runner gets paid back without doing the maths |
 | **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS | Public URL in use |
