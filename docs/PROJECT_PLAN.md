@@ -12,19 +12,37 @@ Someone volunteers (or gets voluntold) to grab food for the squad. Orders come i
 
 **Design rule #1:** everyone using this has something else pulling their attention. Every core action should take one or two taps, with no install and no required login.
 
-## 2. Users
+## 2. Vocabulary
+
+People talk about the app in conversation, and that's how it spreads, so the words have to sound natural out loud. They should also never make anyone feel like a thing. **Words for people describe belonging. Only orders get counted.**
+
+| Term | Meaning | Say it like |
+|---|---|---|
+| **Run** | One trip to one restaurant | "Who's on the McDonald's run?" |
+| **Runner** | The person picking up the food | "I'm running tonight." |
+| **The crew** | Everyone with an order on a run, runner included | "You on the crew for this one?" |
+| **Orders** | What gets counted, totalled and checked off | "I've got fifteen orders." |
+| **Squad** | A standing group that does runs together (v0.2) | "Start a run for the squad." |
+
+Rules for interface copy:
+- Count orders, never people: "3 orders still open," not "3 people haven't ordered."
+- Address the crew warmly: "Welcome to the crew," "The crew's all in."
+- Avoid labels that turn people into objects or a headcount, such as "heads," "plates," "mouths," or "the hungry."
+- These words are a starting point and will be revisited as real crews use the app.
+
+## 3. Users
 
 | Role | What they need |
 |---|---|
-| **Runner** (organiser) | Start a run fast, see one clean consolidated list, know who's paid |
-| **Squad member** | Add or edit their order in seconds, reorder "my usual," know what they owe |
-| **Squad leader / admin** | Keep a standing squad roster, manage who's in it |
+| **Runner** | Start a run fast, see one clean consolidated list, know who's paid |
+| **Crew** | Add or edit their order in seconds, reorder "my usual," know what they owe |
+| **Squad admin** | Keep a standing squad roster, manage who's in it |
 
-## 3. Features
+## 4. Features
 
 ### MVP (v0.1): useful from day one
-- **Create a run:** pick a restaurant (free text is fine), set a cutoff time, and get a short link plus a 6-character code to drop in the group chat.
-- **Join without an account:** tap the link, type your name, add your order. A cookie remembers you, so you can come back and edit until the cutoff.
+- **Create a run:** pick a restaurant (free text is fine), set a cutoff time, and get a short link plus a 6-character code to drop in the group chat. The run's title defaults to **restaurant + date** (e.g. "McDonald's · Oct 31"). The runner can rename it (see OPSEC below).
+- **Join the crew without an account:** tap the link, type a name (a nickname is fine), add your order. A cookie remembers you, so you can come back and edit until the cutoff.
 - **Order entry:** item, size/options, notes ("no onions"), price (optional, entered by the orderer or the runner).
 - **Runner view:**
   - consolidated list grouped by item (e.g. "3× #2 combo, 1 with no pickles")
@@ -54,17 +72,20 @@ Someone volunteers (or gets voluntold) to grab food for the squad. Orders come i
 - Ordering through restaurant or delivery APIs.
 - Native iOS/Android apps (the PWA covers this).
 
-## 4. OPSEC and privacy
+## 5. OPSEC and privacy
 
 This is built for service members, so collect as little as possible.
 
 - Don't ask for or store unit names, locations, ranks, or base names. A squad is just a name its members choose.
+- **Runs are identified by restaurant + date only.** No address, map, GPS or "near me" lookup. "McDonald's · Oct 31" means nothing to an outsider, but everyone on the crew already knows the real context, so the app never needs to store it.
+- For a local, one-of-a-kind restaurant whose name alone gives away the town, the runner can give the run a **nickname** instead (e.g. "Taco spot · Oct 31"). The runner decides how much to reveal.
+- Restaurant names are free text. There's no lookup against a places database, which would tie a run to a real location.
 - Don't require a `.mil` address. Personal email works.
 - Runs auto-expire. Purge detailed run data after a set period (e.g. 30 days), keeping only what's needed for "my usual."
 - No third-party analytics or ad trackers. If analytics are added, use self-hosted, cookieless tools.
 - Publish a plain-language privacy page.
 
-## 5. Data model (first pass)
+## 6. Data model (first pass)
 
 ```
 users            id, email (nullable), display_name, created_at
@@ -75,13 +96,14 @@ restaurants      id, squad_id (nullable = global), name, notes
 menu_items       id, restaurant_id, name, base_price, options_json   -- v0.3
 
 runs             id, squad_id (nullable), runner_id, restaurant_id | restaurant_name,
+                 title (default "<restaurant> · <date>", editable),
                  short_code, status (open|locked|picked_up|closed),
                  cutoff_at, tax_cents, tip_cents, created_at, expires_at
 
-participants     id, run_id, user_id (nullable), guest_name, guest_token_hash
-order_items      id, participant_id, item_name, options, notes, qty, price_cents
+crew_members     id, run_id, user_id (nullable), guest_name, guest_token_hash
+order_items      id, crew_member_id, item_name, options, notes, qty, price_cents
 
-payments         id, run_id, participant_id, amount_due_cents, status (unpaid|paid),
+payments         id, run_id, crew_member_id, amount_due_cents, status (unpaid|paid),
                  method (cash|venmo|cashapp|other), marked_paid_at
 
 usuals           id, user_id, restaurant_id, items_json
@@ -93,10 +115,10 @@ push_subs        id, user_id, endpoint, keys_json
 
 Notes:
 - All money is stored as **integer cents**.
-- `participants` lets guests and account holders join a run the same way, which makes "claim my guest orders" a simple update.
+- `crew_members` lets guests and account holders join a run the same way, which makes "claim my guest orders" a simple update.
 - Tax and tip are split in proportion to each person's subtotal. Rounding leftovers go to the runner's line, so totals always match the receipt.
 
-## 6. Architecture: start small, stay modular, scale later
+## 7. Architecture: start small, stay modular, scale later
 
 ### Guiding principles
 1. **One deployable at first** (a *modular monolith*): a single **Next.js** app that serves both the pages and the API, with clear internal modules (`auth`, `squads`, `runs`, `orders`, `payments`, `notifications`). Business logic lives in plain TypeScript modules, not inside page or route files, so any module, or the whole API, can be split into its own service later. Don't split before there's a reason to.
@@ -144,7 +166,7 @@ Notes:
 
 What makes this work: **the app never knows where it's running.** Keep it stateless and configured by env vars, ship it as one image with health checks (`/healthz`, `/readyz`), and each stage is just a hosting change.
 
-## 7. Repo layout (proposed)
+## 8. Repo layout (proposed)
 
 ```
 chow-run/
@@ -166,7 +188,7 @@ chow-run/
 └─ README.md
 ```
 
-## 8. Roadmap
+## 9. Roadmap
 
 | Milestone | Scope | Done when |
 |---|---|---|
@@ -178,7 +200,7 @@ chow-run/
 | **M5: notifications** | Web Push | Squad gets pinged when a run starts |
 | **M6: polish** | Pay links, menus, history | — |
 
-## 9. Decisions
+## 10. Decisions
 
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
