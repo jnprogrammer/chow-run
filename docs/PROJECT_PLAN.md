@@ -1,0 +1,185 @@
+# Chow Run — Project Plan
+
+> An open-source web app that helps a squad coordinate group food orders so the person doing the chow run gets every order right, and gets paid back.
+
+Status: planning · Last updated: 2026-12-06
+
+---
+
+## 1. The problem
+
+Someone volunteers (or gets voluntold) to grab food for the squad. Orders come in by text, by shouting across the bay, and by "same as last time." Something always ends up wrong, and the runner is often left chasing people for money.
+
+**Design rule #1:** everyone using this has something else pulling their attention. Every core action should take one or two taps, with no install and no required login.
+
+## 2. Users
+
+| Role | What they need |
+|---|---|
+| **Runner** (organiser) | Start a run fast, see one clean consolidated list, know who's paid |
+| **Squad member** | Add or edit their order in seconds, reorder "my usual," know what they owe |
+| **Squad leader / admin** | Keep a standing squad roster, manage who's in it |
+
+## 3. Features
+
+### MVP (v0.1): useful from day one
+- **Create a run:** pick a restaurant (free text is fine), set a cutoff time, and get a short link plus a 6-character code to drop in the group chat.
+- **Join without an account:** tap the link, type your name, add your order. A cookie remembers you, so you can come back and edit until the cutoff.
+- **Order entry:** item, size/options, notes ("no onions"), price (optional, entered by the orderer or the runner).
+- **Runner view:**
+  - consolidated list grouped by item (e.g. "3× #2 combo, 1 with no pickles")
+  - per-person breakdown
+  - "read-it-to-the-cashier" mode: big text, one item at a time
+- **Lock the run** at the cutoff so orders stop changing while the runner is at the counter.
+- **Payment tracking:** per-person subtotal plus a proportional share of tax and tip, and a paid/unpaid toggle for the runner.
+- **Installable PWA:** add to home screen so it feels like an app.
+
+### v0.2: accounts and squads
+- **Magic-link sign-in (optional):** email link, no passwords. Anonymous orders can be claimed into an account afterwards.
+- **Standing squads:** a persistent roster with an invite link.
+- **My usual:** a saved order per restaurant, reordered in one tap.
+- **Preferences:** allergies, "avoid" items, and default substitutions, shown to the runner on the order.
+- **Order history:** "what did I get last time?"
+- **Notifications:** Web Push for "run started," "cutoff in 10 min," "food's here," and "you owe $X." No SMS cost.
+
+### v0.3 and later
+- Pay-the-runner deep links (Venmo / Cash App / PayPal) with the amount pre-filled. The app never touches money.
+- Saved restaurant menus with prices, contributed by the squad.
+- Multiple runners or multiple restaurants per run.
+- Recurring runs ("Taco Tuesday").
+- Basic stats (most popular items, who runs the most).
+
+### Non-goals (for now)
+- Processing payments.
+- Ordering through restaurant or delivery APIs.
+- Native iOS/Android apps (the PWA covers this).
+
+## 4. OPSEC and privacy
+
+This is built for service members, so collect as little as possible.
+
+- Don't ask for or store unit names, locations, ranks, or base names. A squad is just a name its members choose.
+- Don't require a `.mil` address. Personal email works.
+- Runs auto-expire. Purge detailed run data after a set period (e.g. 30 days), keeping only what's needed for "my usual."
+- No third-party analytics or ad trackers. If analytics are added, use self-hosted, cookieless tools.
+- Publish a plain-language privacy page.
+
+## 5. Data model (first pass)
+
+```
+users            id, email (nullable), display_name, created_at
+squads           id, name, invite_code, created_by, created_at
+squad_members    squad_id, user_id, role (admin|member), joined_at
+
+restaurants      id, squad_id (nullable = global), name, notes
+menu_items       id, restaurant_id, name, base_price, options_json   -- v0.3
+
+runs             id, squad_id (nullable), runner_id, restaurant_id | restaurant_name,
+                 short_code, status (open|locked|picked_up|closed),
+                 cutoff_at, tax_cents, tip_cents, created_at, expires_at
+
+participants     id, run_id, user_id (nullable), guest_name, guest_token_hash
+order_items      id, participant_id, item_name, options, notes, qty, price_cents
+
+payments         id, run_id, participant_id, amount_due_cents, status (unpaid|paid),
+                 method (cash|venmo|cashapp|other), marked_paid_at
+
+usuals           id, user_id, restaurant_id, items_json
+preferences      id, user_id, kind (allergy|avoid|substitute), value
+magic_links      id, email, token_hash, expires_at, used_at
+sessions         id, user_id, token_hash, expires_at
+push_subs        id, user_id, endpoint, keys_json
+```
+
+Notes:
+- All money is stored as **integer cents**.
+- `participants` lets guests and account holders join a run the same way, which makes "claim my guest orders" a simple update.
+- Tax and tip are split in proportion to each person's subtotal. Rounding leftovers go to the runner's line, so totals always match the receipt.
+
+## 6. Architecture: start small, stay modular, scale later
+
+### Guiding principles
+1. **One deployable at first** (a *modular monolith*): a single API service with clear internal modules (`auth`, `squads`, `runs`, `orders`, `payments`, `notifications`). Any of them can be split into its own service later, but not before there's a reason to.
+2. **Containers from day one.** If it runs in Docker, it can run on a $5 server, ECS, or Kubernetes without a rewrite. This is what keeps the Kubernetes path open.
+3. **Stateless app servers** (12-factor): config comes from env vars, sessions live in the database, and nothing important stays on local disk. You can then run 1 copy or 50.
+4. **Postgres** as the single source of truth. It's relational data, and Postgres runs anywhere from a container to RDS or Aurora.
+5. **Infrastructure as code** (OpenTofu/Terraform) once you leave the single-server stage.
+
+### Suggested stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | **TypeScript** everywhere | One language front and back, and easiest for open-source contributors |
+| Frontend | **React + Vite**, built as a **PWA** | A static build, so hosting is close to free. Installable, works on any phone |
+| API | **Node.js + Fastify** | Small, fast, easy to containerise |
+| DB access | **Drizzle ORM** + SQL migrations | Typed, lightweight, migrations live in the repo |
+| Database | **PostgreSQL** | Portable from a container to RDS/Aurora |
+| Realtime | Short polling first, then **Server-Sent Events** | Live order updates without WebSocket infrastructure |
+| Email | **Amazon SES** | Very cheap per email, used for magic links |
+| Push | **Web Push (VAPID)** | Free, no SMS costs |
+| Reverse proxy / TLS | **Caddy** | Automatic HTTPS, one config file |
+| CI/CD | **GitHub Actions** → container image in **GHCR or ECR** | Free for public repos |
+| Local dev | `docker compose up` | Contributors are running in one command |
+
+### Growth path
+
+**Stage 0: launch (~$5–12/month)**
+- One **Amazon Lightsail** Linux instance running Docker Compose: Caddy + API + Postgres.
+- Frontend served by Caddy (or S3 + CloudFront).
+- Nightly `pg_dump` to S3, plus Lightsail automatic snapshots.
+- Lightsail Linux bundles start around $5, $7 and $12/month, and AWS has offered the first months free on these plans. Check current pricing before you launch.
+
+**Stage 1: real traffic (~$40–80/month)**
+- Move Postgres to **RDS** (managed backups, failover).
+- Run the API on **ECS Fargate** behind an Application Load Balancer, 2+ tasks.
+- Frontend on **S3 + CloudFront**.
+- Same container image as Stage 0, just a different place to run it.
+
+**Stage 2: it went viral (Kubernetes)**
+- **EKS**, with the same image deployed via Helm chart or Kustomize.
+- Horizontal Pod Autoscaler on the API, **Aurora PostgreSQL** + read replicas, **ElastiCache (Redis)** for SSE fan-out and rate limiting.
+- Split out a module only once it's clearly the bottleneck. Notifications is the likely first candidate.
+- EKS charges a monthly fee for the control plane before you run anything, which is why it's the last step rather than the first.
+
+What makes this work: **the app never knows where it's running.** Keep it stateless and configured by env vars, ship it as one image with health checks (`/healthz`, `/readyz`), and each stage is just a hosting change.
+
+## 7. Repo layout (proposed)
+
+```
+chow-run/
+├─ apps/
+│  ├─ web/            # React PWA
+│  └─ api/            # Fastify API (modules: auth, squads, runs, orders, payments, notify)
+├─ packages/
+│  └─ shared/         # shared types, money/tax-split logic, validation schemas
+├─ infra/
+│  ├─ compose/        # docker-compose for dev + Stage 0
+│  ├─ tofu/           # IaC for Stage 1+
+│  └─ k8s/            # Helm/Kustomize for Stage 2 (later)
+├─ docs/
+│  └─ PROJECT_PLAN.md
+├─ .github/workflows/
+├─ LICENSE
+├─ CONTRIBUTING.md
+└─ README.md
+```
+
+## 8. Roadmap
+
+| Milestone | Scope | Done when |
+|---|---|---|
+| **M0: scaffolding** | Monorepo, Docker Compose, CI, lint/test, license | `docker compose up` shows a hello page |
+| **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock | A real squad completes a real chow run |
+| **M2: money** | Tax/tip split, paid tracking, receipt-matching totals | Runner gets paid back without doing the maths |
+| **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS | Public URL in use |
+| **M4: accounts** | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
+| **M5: notifications** | Web Push | Squad gets pinged when a run starts |
+| **M6: polish** | Pay links, menus, history | — |
+
+## 9. Open decisions
+
+- [ ] **License:** MIT (most permissive) vs. AGPL-3.0 (forks that run it as a service must share their changes).
+- [ ] **Domain name.**
+- [ ] **Run data retention period** (30 days suggested).
+- [ ] **Who can start a run in a squad:** anyone, or admins only?
+- [ ] **Tip handling:** split proportionally (default) or evenly?
