@@ -1,6 +1,7 @@
 import { env } from "../../config/env.ts";
 import { consoleEmailSender } from "./console.ts";
 import { outboxEmailSender } from "./outbox.ts";
+import { sesConfigFromEnv, sesEmailSender } from "./ses.ts";
 
 /**
  * Adapters wrap outside services so they can be swapped without touching
@@ -27,7 +28,8 @@ export function getEmailSender(): EmailSender {
       if (!dir) throw new Error("EMAIL_ADAPTER=outbox needs EMAIL_OUTBOX_DIR.");
       return outboxEmailSender(dir);
     }
-    // case "ses": return sesEmailSender;   // added when going live on AWS
+    case "ses":
+      return sesEmailSender(sesConfigFromEnv());
     default:
       throw new Error(`Unknown EMAIL_ADAPTER "${env.EMAIL_ADAPTER}"`);
   }
