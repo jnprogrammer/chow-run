@@ -66,7 +66,14 @@ export type RunAction =
   | "settle" // crew: top-up sent, refund received / kept
   | "settle_runner" // runner: top-up received / waived, refund sent
   | "close" // runner: finish the run
-  | "save_usual"; // save your order on this run as "My usual"
+  | "save_usual" // save your order on this run as "My usual"
+  // When things go wrong
+  | "nudge" // runner: friendly private reminder to pay
+  | "decline" // runner: not taking this person's order on this run
+  | "member_pay_first" // runner: ask one person to pay up front (pay-after runs)
+  | "guests_pay_first" // runner: guests pay up front (pay-after runs)
+  | "ack_warning" // runner: saw the payment-history warning, let them in
+  | "accept_appeal"; // runner: accept a declined person's appeal
 
 export type Denial = "not_on_run" | "runner_only" | "crew_only" | "run_locked" | "wrong_stage" | "already_joined";
 
@@ -88,6 +95,12 @@ const RULES: Record<RunAction, { who: Who; when: readonly RunStatus[] }> = {
   settle_runner: { who: "runner", when: ["picked_up"] },
   close: { who: "runner", when: ["picked_up"] },
   save_usual: { who: "member", when: ["open", "locked", "picked_up", "closed"] },
+  nudge: { who: "runner", when: ["open", "locked", "picked_up"] },
+  decline: { who: "runner", when: ["open", "locked"] },
+  member_pay_first: { who: "runner", when: ["open", "locked"] },
+  guests_pay_first: { who: "runner", when: ["open", "locked"] },
+  ack_warning: { who: "runner", when: ["open", "locked"] },
+  accept_appeal: { who: "runner", when: ["open"] },
 };
 
 /** M1 actions all need an open run; their "wrong stage" is the run being locked. */

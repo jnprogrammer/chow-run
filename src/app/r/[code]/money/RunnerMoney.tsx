@@ -8,6 +8,8 @@ import {
   closeRunAction,
   confirmPrepayAction,
   dropUnpaidAction,
+  guestsPayFirstAction,
+  nudgeAction,
   receiptAction,
   settleAction,
 } from "@/app/actions.ts";
@@ -65,7 +67,17 @@ export function RunnerMoney({ view, refresh }: Props) {
             <h2 style={{ margin: 0 }}>Payments</h2>
             <span className="muted small">{money.payMode === "pay_first" ? "Pay first" : "Pay after pickup"}</span>
           </div>
-          {money.payMode === "pay_first" ? (
+          {money.payMode === "pay_after" && (status === "open" || status === "locked") ? (
+            <label className="check small" style={{ marginTop: 8 }}>
+              <input
+                type="checkbox"
+                checked={view.board?.payFirstGuests ?? false}
+                onChange={(e) => act(() => guestsPayFirstAction(view.code, e.target.checked))}
+              />
+              <span>Guests without an account pay first</span>
+            </label>
+          ) : null}
+          {money.payMode === "pay_first" || board.unpaidOrders > 0 || rowsWithOrders.some((r) => r.payFirst) ? (
             <p className="muted small" style={{ marginTop: 6 }} data-testid="unpaid-count">
               {board.unpaidOrders === 0
                 ? rowsWithOrders.length > 0
@@ -92,12 +104,15 @@ export function RunnerMoney({ view, refresh }: Props) {
                     </span>
                   </span>
                 </span>
-                {money.payMode === "pay_first" ? <PrepayControls row={r} onConfirm={(cash) => act(() => confirmPrepayAction(view.code, r.id, cash))} /> : null}
+                <span className="row" style={{ gap: 6 }}>
+                  {r.payFirst ? <PrepayControls row={r} onConfirm={(cash) => act(() => confirmPrepayAction(view.code, r.id, cash))} /> : <span className="muted small">Pays after</span>}
+                  {r.owesNow ? <NudgeButton row={r} onNudge={() => act(() => nudgeAction(view.code, r.id))} /> : null}
+                </span>
               </li>
             ))}
           </ul>
 
-          {status === "locked" && money.payMode === "pay_first" && board.unpaidOrders > 0 ? (
+          {status === "locked" && board.unpaidOrders > 0 ? (
             <div className="notice" style={{ marginTop: 12 }} data-testid="unpaid-at-cutoff">
               <p style={{ margin: "0 0 8px" }}>
                 <strong>
@@ -155,7 +170,10 @@ export function RunnerMoney({ view, refresh }: Props) {
                     <Avatar seed={r.avatarSeed} initials={r.initials} size={28} />
                     <strong>{r.displayName}</strong>
                   </span>
-                  <SettleBadge row={r} />
+                  <span className="row" style={{ gap: 6 }}>
+                    <SettleBadge row={r} />
+                    {status === "picked_up" && r.owesNow ? <NudgeButton row={r} onNudge={() => act(() => nudgeAction(view.code, r.id))} /> : null}
+                  </span>
                 </div>
                 <p className="muted small" style={{ margin: "4px 0 0 40px" }}>
                   Share {formatUsd(r.shareCents ?? 0)} + tip {formatUsd(r.tipCents)} · sent {formatUsd(r.paidCents)}
@@ -194,6 +212,18 @@ export function RunnerMoney({ view, refresh }: Props) {
         </section>
       ) : null}
     </>
+  );
+}
+
+/** A friendly, private reminder. At most one a day; only the runner and that person ever see it. */
+function NudgeButton({ row, onNudge }: { row: MoneyRow; onNudge: () => Promise<void> }) {
+  const recent = row.nudgedAt !== null && Date.now() - new Date(row.nudgedAt).getTime() < 24 * 60 * 60_000;
+  return recent ? (
+    <span className="muted small">Reminded</span>
+  ) : (
+    <button type="button" className="link small" onClick={onNudge} aria-label={`Nudge ${row.displayName}`}>
+      Nudge
+    </button>
   );
 }
 

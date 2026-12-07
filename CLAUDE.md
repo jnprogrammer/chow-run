@@ -12,7 +12,8 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 - **M1 built:** start a run, join as crew, add/edit orders, runner's live board, lock, read-it-to-the-cashier, Playwright simulated-crew test in CI. Still to do before M1 counts as done: a real squad completes a real chow run. See the brief's status section.
 - **M2 built:** pay-first (default) and pay-after runs, runner pay handles, runner tips, "I sent it" / "Got it", cash, dropping unpaid orders at the cutoff, marking items got / swapped / out, the receipt, settling top-ups and refunds, closing the run. Simulated crew test covers a full paid run.
 - **Accounts built:** optional magic-link sign-in (in-house; `auth` block), profile, saved pay handles, squads with invite links (`squads` block), squad runs on the home screen, "My usual" and preferences (`usuals` block), order history. Locally, sign-in links are printed in the `npm run dev` terminal; CI uses `EMAIL_ADAPTER=outbox`.
-- **Next:** nudges / payment warnings / decline / appeal, then notifications and the worker. See the plan's roadmap.
+- **Conflict handling built:** nudges (one a day, private), pay-after runs with pay-first for guests or specific people, runner-only payment-history warnings (squad runs, 7–60 days, clears on payment), decline per run (no bans), one appeal per run with a pre-tip. Pure rules in `runs/conflict-rules.ts`; reading a run lives in `runs/view-service.ts`.
+- **Next:** notifications (Web Push), the background worker (cutoff reminders, data purge), then going live on AWS.
 
 ## Hard rules (never break these)
 

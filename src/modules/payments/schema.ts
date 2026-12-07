@@ -25,6 +25,7 @@ export const payments = pgTable("payments", {
   settlementStatus: settlementStatus("settlement_status").notNull().default("open"),
   settlementMethod: paymentMethod("settlement_method"),
   settledAt: timestamp("settled_at", { withTimezone: true }),
+  lastNudgedAt: timestamp("last_nudged_at", { withTimezone: true }), // runner's friendly reminder, at most daily
 });
 
 /**

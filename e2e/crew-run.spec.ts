@@ -282,3 +282,62 @@ test("pay first, changes at the counter, and settling up", async ({ browser }) =
     await p.context.close();
   }
 });
+
+test("pay after, pay-first for one person, nudge, decline and appeal", async ({ browser }) => {
+  const live = { timeout: 15_000 };
+  const runner = await phone(browser);
+  const bravo = await phone(browser);
+  const charlie = await phone(browser);
+
+  // A pay-after run for a trusted crew; guests are trusted too this time.
+  await runner.page.goto("/new");
+  await runner.page.getByLabel("Restaurant").fill("Taco Bell");
+  await runner.page.getByText("Pay after", { exact: true }).click();
+  await runner.page.getByLabel("Guests without an account still pay first").uncheck();
+  await runner.page.getByLabel("Your name").fill("Rae Runner");
+  await runner.page.getByRole("button", { name: "Start the run" }).click();
+  const code = (await runner.page.getByTestId("run-code").textContent())!.trim();
+
+  await joinAndOrder(bravo.page, code, "Bravo Two", [{ item: "Bowl", price: "12.49" }]);
+  await expect(bravo.page.getByTestId("crew-money")).toContainText("you pay after pickup");
+
+  // The runner asks Bravo to pay first; Bravo now sees an estimate to prepay.
+  await runner.page.getByRole("button", { name: "Ask to pay first: Bravo Two" }).click();
+  await expect(bravo.page.getByTestId("estimate")).toHaveText("$13.49", live);
+
+  // A friendly reminder, once a day at most.
+  await runner.page.getByRole("button", { name: "Nudge Bravo Two" }).click();
+  await expect(runner.page.getByText("Reminded")).toBeVisible();
+  await expect(bravo.page.getByTestId("nudge")).toContainText("Reminder from the runner", live);
+
+  // Charlie joins; the runner declines them on this run.
+  await joinAndOrder(charlie.page, code, "Charlie Three", [{ item: "Tacos", price: "8.00" }]);
+  await runner.page.getByRole("button", { name: "Decline: Charlie Three" }).click({ timeout: 15_000 });
+  await runner.page.getByRole("button", { name: "Yes, decline on this run" }).click();
+  await expect(charlie.page.getByTestId("viewer-notice")).toContainText("isn't taking your order", live);
+  await expect(charlie.page.getByTestId("viewer-notice")).not.toContainText("unpaid");
+
+  // Charlie's one appeal: pay up front plus a $2 pre-tip.
+  await charlie.page.getByText("$2", { exact: true }).click();
+  await charlie.page.getByLabel("Note").fill("Paying up front, promise");
+  await charlie.page.getByRole("button", { name: "Send to the runner" }).click();
+  await expect(charlie.page.getByTestId("appeal-status")).toContainText("Appeal sent");
+
+  // Only the runner sees the appeal.
+  const bravoView = JSON.stringify(await (await bravo.page.request.get(`/api/runs/${code}`)).json());
+  expect(bravoView).not.toContain("Paying up front");
+  expect(bravoView).not.toContain("Charlie");
+
+  await expect(runner.page.getByTestId("appeals")).toContainText("Paying up front, promise", live);
+  await expect(runner.page.getByTestId("appeals")).toContainText("+ $2.00 for your trouble");
+  await runner.page.getByRole("button", { name: "Accept appeal from Charlie Three" }).click();
+
+  // Charlie is back on the run, paying up front: 8.00 + 0.64 tax + 2.00 pre-tip.
+  await expect(charlie.page.getByTestId("estimate")).toHaveText("$10.64", live);
+  await expect(charlie.page.getByTestId("pay-buttons")).toBeVisible();
+
+  for (const p of [runner, bravo, charlie]) {
+    expect(p.geoRequests).toEqual([]);
+    await p.context.close();
+  }
+});

@@ -6,25 +6,22 @@
 import { and, eq, gt } from "drizzle-orm";
 import { getDb, type Queryable } from "../../db/client.ts";
 import { cleanText, InputError } from "../../lib/input.ts";
-import { cleanDisplayName, findCrewMemberByToken, insertCrewMember, isValidAvatarSeed, listCrewMembers, type CrewMember } from "../crew/index.ts";
+import { cleanDisplayName, findCrewMemberByToken, insertCrewMember, isValidAvatarSeed, type CrewMember } from "../crew/index.ts";
 import {
   countItemsForMember,
   deleteOrderItem,
   insertOrderItem,
-  listItemsForMembers,
   MAX_ITEMS_PER_MEMBER,
   parseOrderItem,
   updateOrderItem,
 } from "../orders/index.ts";
 import { newAvatarSeed } from "../avatars/index.ts";
 import { parseTaxPercent } from "../payments/index.ts";
-import { listHandles, listPayments, listUserHandles, setHandle } from "../payments/server.ts";
+import { listUserHandles, setHandle } from "../payments/server.ts";
 import { isSquadMember } from "../squads/index.ts";
-import { preferencesFor } from "../usuals/index.ts";
 import { runs } from "./schema.ts";
 import { newShortCode, normaliseCode } from "./code.ts";
 import { runTitle } from "./title.ts";
-import type { Platform } from "./find-it.ts";
 import {
   cutoffFromNow,
   denialFor,
@@ -37,7 +34,6 @@ import {
   type RunAction,
   type RunStatus,
 } from "./rules.ts";
-import { buildRunView, type RunView } from "./view.ts";
 
 export type Run = typeof runs.$inferSelect;
 
@@ -111,6 +107,8 @@ export interface CreateRunInput {
   estTaxPercent?: unknown;
   /** Optional: start it for one of your squads (must be a member). */
   squadId?: unknown;
+  /** Pay-after runs: guests (no account, no history) still pay up front. "on" from a checkbox. */
+  payFirstGuests?: unknown;
 }
 
 /** Who's starting or joining, if they're signed in. */
@@ -165,6 +163,7 @@ export async function createRun(
             payMode,
             estTaxBps,
             squadId,
+            payFirstGuests: payMode === "pay_after" && (input.payFirstGuests === "on" || input.payFirstGuests === true),
           })
           .returning();
         const { member, token } = await insertCrewMember(tx, {
@@ -253,58 +252,6 @@ export async function syncAutoLock(db: Queryable, run: Run, now: Date): Promise<
   if (status === run.status) return run;
   await db.update(runs).set({ status }).where(and(eq(runs.id, run.id), eq(runs.status, run.status)));
   return { ...run, status };
-}
-
-/** The run as this viewer may see it, or null if there's no such run. */
-export async function getRunView(code: string, token: unknown, platform: Platform, now = new Date()): Promise<RunView | null> {
-  const db = getDb();
-  const found = await findRun(db, code, now);
-  if (!found) return null;
-  const run = await syncAutoLock(db, found, now);
-  const me = await findCrewMemberByToken(db, run.id, token);
-  const members = await listCrewMembers(db, run.id);
-  const items = await listItemsForMembers(db, members.map((m) => m.id));
-  const [paymentRows, handleRows] = await Promise.all([listPayments(db, run.id), listHandles(db, run.id)]);
-  // Allergies and things to avoid: only loaded for (and shown to) the runner.
-  const prefs =
-    me?.role === "runner" ? await preferencesFor(db, members.flatMap((m) => (m.userId ? [m.userId] : []))) : new Map<string, { kind: "allergy" | "avoid" | "substitute"; value: string }[]>();
-  return buildRunView(
-    {
-      run: {
-        ...run,
-        receipt:
-          run.receiptSubtotalCents === null
-            ? null
-            : { subtotalCents: run.receiptSubtotalCents, taxCents: run.taxCents, restaurantTipCents: run.restaurantTipCents },
-      },
-      payments: paymentRows,
-      handles: handleRows.filter((h) => h.crewMemberId !== null),
-      members: members.map((m) => ({
-        id: m.id,
-        role: m.role,
-        displayName: m.displayName,
-        avatarSeed: m.avatarSeed,
-        status: m.status,
-        preferences: m.userId ? (prefs.get(m.userId) ?? []) : [],
-      })),
-      items: items.map((i) => ({
-        id: i.id,
-        crewMemberId: i.crewMemberId,
-        itemName: i.itemName,
-        options: i.options,
-        notes: i.notes,
-        backupChoice: i.backupChoice,
-        qty: i.qty,
-        priceCents: i.priceCents,
-        pickupStatus: i.pickupStatus,
-        substituteNote: i.substituteNote,
-        substitutePriceCents: i.substitutePriceCents,
-      })),
-    },
-    me?.id ?? null,
-    now,
-    platform,
-  );
 }
 
 export interface MyRun {

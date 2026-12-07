@@ -10,6 +10,7 @@ import { cutoffText, useNow, useRunView } from "./useRunView.ts";
 import { OrderEditor } from "./OrderEditor.tsx";
 import { RunnerBoard } from "./RunnerBoard.tsx";
 import { CrewMoney } from "./money/CrewMoney.tsx";
+import { DeclinedView } from "./AppealForm.tsx";
 import { UsualControls, type RunAccount } from "./UsualControls.tsx";
 
 export interface Limits {
@@ -78,11 +79,11 @@ export function RunScreen({ initialView, started, extendByMin, limits, account =
         </p>
       </header>
 
-      {!view.viewer && view.viewerNotice ? (
+      {!view.viewer && view.viewerNotice === "declined" ? (
+        <DeclinedView view={view} refresh={refresh} />
+      ) : !view.viewer && view.viewerNotice ? (
         <p className="card" data-testid="viewer-notice">
-          {view.viewerNotice === "dropped"
-            ? "Your order was dropped because it wasn't paid before the cutoff. Nothing is owed. Catch the next run."
-            : "The runner isn't taking your order on this run."}
+          Your order was dropped because it wasn&apos;t paid before the cutoff. Nothing is owed. Catch the next run.
         </p>
       ) : !view.viewer ? (
         open ? (

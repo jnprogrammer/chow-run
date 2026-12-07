@@ -48,3 +48,10 @@ export async function claimCrewMember(db: Queryable, memberId: string, userId: s
 export async function listMembershipsForUser(db: Queryable, userId: string): Promise<CrewMember[]> {
   return db.select().from(crewMembers).where(eq(crewMembers.userId, userId)).orderBy(desc(crewMembers.joinedAt)).limit(50);
 }
+
+type MemberPatch = Partial<Pick<CrewMember, "status" | "payFirst" | "warningAck" | "appealStatus" | "appealNote" | "appealTipCents" | "appealedAt">>;
+
+/** Change one person's standing on a run (decline, pay first, appeal...). Scoped to the run. */
+export async function updateCrewMember(db: Queryable, runId: string, memberId: string, patch: MemberPatch): Promise<void> {
+  await db.update(crewMembers).set(patch).where(and(eq(crewMembers.runId, runId), eq(crewMembers.id, memberId)));
+}

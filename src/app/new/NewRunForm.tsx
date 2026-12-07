@@ -118,6 +118,12 @@ export function NewRunForm({ quickPicks, maxCutoffMin, limits, account = null, s
             ? "The crew pays an estimate before you head out, so you're never out of pocket. Anything off is evened out after pickup."
             : "For a crew you trust: everyone pays their share after you enter the receipt."}
         </p>
+        {payMode === "pay_after" ? (
+          <label className="check" style={{ marginTop: 8 }}>
+            <input type="checkbox" name="payFirstGuests" defaultChecked />
+            <span>Guests without an account still pay first</span>
+          </label>
+        ) : null}
         {payMode === "pay_first" ? (
           <div style={{ marginTop: 10, maxWidth: 220 }}>
             <label htmlFor="estTaxPercent">
