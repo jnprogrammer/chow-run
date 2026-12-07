@@ -16,6 +16,7 @@ export {
   insertOrderItem,
   updateOrderItem,
   deleteOrderItem,
+  setPickupStatus,
   MAX_ITEMS_PER_MEMBER,
   type OrderItem,
 } from "./db.ts";

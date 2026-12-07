@@ -17,6 +17,8 @@ import {
   updateOrderItem,
 } from "../orders/index.ts";
 import { newAvatarSeed } from "../avatars/index.ts";
+import { parseTaxPercent } from "../payments/index.ts";
+import { listHandles, listPayments } from "../payments/server.ts";
 import { runs } from "./schema.ts";
 import { newShortCode, normaliseCode } from "./code.ts";
 import { runTitle } from "./title.ts";
@@ -37,7 +39,7 @@ import { buildRunView, type RunView } from "./view.ts";
 
 export type Run = typeof runs.$inferSelect;
 
-export type RunErrorCode = "not_found" | "too_many_items" | "item_not_found" | Denial;
+export type RunErrorCode = "not_found" | "too_many_items" | "item_not_found" | "needs_prices" | "nothing_to_do" | Denial;
 
 /** Something the caller can't do. The message is safe to show. */
 export class RunError extends Error {
@@ -70,7 +72,7 @@ function isUniqueViolation(error: unknown): boolean {
   return false;
 }
 
-async function findRun(db: Queryable, code: string, now: Date): Promise<Run | null> {
+export async function findRun(db: Queryable, code: string, now: Date): Promise<Run | null> {
   const normalised = normaliseCode(code);
   if (!/^[A-Z0-9]{4,12}$/.test(normalised)) return null;
   const [run] = await db
@@ -81,8 +83,8 @@ async function findRun(db: Queryable, code: string, now: Date): Promise<Run | nu
   return run ?? null;
 }
 
-/** Load the run and the caller, and check they may do `action`. */
-async function authorise(db: Queryable, code: string, token: unknown, action: RunAction, now: Date) {
+/** Load the run and the caller, and check they may do `action`. (Internal to the runs block.) */
+export async function authorise(db: Queryable, code: string, token: unknown, action: RunAction, now: Date) {
   const run = await findRun(db, code, now);
   if (!run) throw new RunError("not_found", "There's no run with that code.");
   const me = await findCrewMemberByToken(db, run.id, token);
@@ -101,6 +103,10 @@ export interface CreateRunInput {
   avatarSeed?: unknown;
   cutoffMinutes?: unknown;
   timeZone?: unknown;
+  /** "pay_first" (default) or "pay_after". */
+  payMode?: unknown;
+  /** Estimated tax for pay-first estimates, e.g. "8.25". */
+  estTaxPercent?: unknown;
 }
 
 export async function createRun(input: CreateRunInput, now = new Date()): Promise<{ run: Run; runner: CrewMember; token: string }> {
@@ -115,6 +121,13 @@ export async function createRun(input: CreateRunInput, now = new Date()): Promis
     throw new InputError("cutoffMinutes", (e as Error).message);
   }
   const avatarSeed = isValidAvatarSeed(input.avatarSeed) ? input.avatarSeed : newAvatarSeed();
+  const payMode = input.payMode === "pay_after" ? "pay_after" : "pay_first";
+  let estTaxBps: number;
+  try {
+    estTaxBps = parseTaxPercent(input.estTaxPercent) ?? 800;
+  } catch (e) {
+    throw new InputError("estTaxPercent", (e as Error).message);
+  }
   const title = runTitle({ restaurantName, nickname, date: now, timeZone: validTimeZone(input.timeZone) });
 
   for (let attempt = 0; ; attempt++) {
@@ -129,6 +142,8 @@ export async function createRun(input: CreateRunInput, now = new Date()): Promis
             nickname,
             cutoffAt: cutoffFromNow(cutoffMinutes, now),
             expiresAt: runExpiry(now),
+            payMode,
+            estTaxBps,
           })
           .returning();
         const { member, token } = await insertCrewMember(tx, { runId: run!.id, role: "runner", displayName, avatarSeed });
@@ -201,7 +216,7 @@ export async function extendCutoff(code: string, token: unknown, now = new Date(
 // ---------- reading ----------
 
 /** Save the lock once the cutoff has passed (M1 does it on read; the worker can later). */
-async function syncAutoLock(db: Queryable, run: Run, now: Date): Promise<Run> {
+export async function syncAutoLock(db: Queryable, run: Run, now: Date): Promise<Run> {
   const status = effectiveStatus(run, now);
   if (status === run.status) return run;
   await db.update(runs).set({ status }).where(and(eq(runs.id, run.id), eq(runs.status, run.status)));
@@ -217,9 +232,18 @@ export async function getRunView(code: string, token: unknown, platform: Platfor
   const me = await findCrewMemberByToken(db, run.id, token);
   const members = await listCrewMembers(db, run.id);
   const items = await listItemsForMembers(db, members.map((m) => m.id));
+  const [paymentRows, handleRows] = await Promise.all([listPayments(db, run.id), listHandles(db, run.id)]);
   return buildRunView(
     {
-      run,
+      run: {
+        ...run,
+        receipt:
+          run.receiptSubtotalCents === null
+            ? null
+            : { subtotalCents: run.receiptSubtotalCents, taxCents: run.taxCents, restaurantTipCents: run.restaurantTipCents },
+      },
+      payments: paymentRows,
+      handles: handleRows.filter((h) => h.crewMemberId !== null),
       members: members.map((m) => ({ id: m.id, role: m.role, displayName: m.displayName, avatarSeed: m.avatarSeed, status: m.status })),
       items: items.map((i) => ({
         id: i.id,
@@ -230,6 +254,9 @@ export async function getRunView(code: string, token: unknown, platform: Platfor
         backupChoice: i.backupChoice,
         qty: i.qty,
         priceCents: i.priceCents,
+        pickupStatus: i.pickupStatus,
+        substituteNote: i.substituteNote,
+        substitutePriceCents: i.substitutePriceCents,
       })),
     },
     me?.id ?? null,

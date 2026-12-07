@@ -2,7 +2,24 @@
 
 import { redirect } from "next/navigation";
 import { InputError } from "@/lib/input.ts";
-import { createRun, extendCutoff, joinRun, lockRun, removeOrderItem, RunError, saveOrderItem } from "@/modules/runs";
+import {
+  closeRun,
+  confirmPrepay,
+  createRun,
+  dropUnpaidOrders,
+  enterReceipt,
+  extendCutoff,
+  joinRun,
+  lockRun,
+  markPickup,
+  markPrepaySent,
+  removeOrderItem,
+  RunError,
+  saveOrderItem,
+  savePayHandle,
+  setRunnerTip,
+  settleMove,
+} from "@/modules/runs";
 import { runToken, setRunToken } from "./_lib/session.ts";
 
 /**
@@ -36,6 +53,8 @@ export async function createRunAction(_prev: ActionResult | null, form: FormData
       avatarSeed: field(form, "avatarSeed"),
       cutoffMinutes: field(form, "cutoffMinutes"),
       timeZone: field(form, "timeZone"),
+      payMode: field(form, "payMode"),
+      estTaxPercent: field(form, "estTaxPercent"),
     });
     await setRunToken(run.shortCode, token, run.expiresAt);
     code = run.shortCode;
@@ -66,3 +85,46 @@ export async function lockRunAction(code: string): Promise<ActionResult> {
 export async function extendCutoffAction(code: string): Promise<ActionResult> {
   return attempt(async () => extendCutoff(code, await runToken(code)));
 }
+
+// ---------- money and pickup (M2) ----------
+
+export async function saveHandleAction(code: string, method: string, handle: string): Promise<ActionResult> {
+  return attempt(async () => savePayHandle(code, await runToken(code), method, handle));
+}
+
+export async function setTipAction(code: string, tip: string): Promise<ActionResult> {
+  return attempt(async () => setRunnerTip(code, await runToken(code), tip));
+}
+
+export async function prepaySentAction(code: string, method: string): Promise<ActionResult> {
+  return attempt(async () => markPrepaySent(code, await runToken(code), method));
+}
+
+export async function confirmPrepayAction(code: string, memberId: string, cash: boolean): Promise<ActionResult> {
+  return attempt(async () => confirmPrepay(code, await runToken(code), memberId, cash));
+}
+
+export async function dropUnpaidAction(code: string): Promise<ActionResult> {
+  return attempt(async () => dropUnpaidOrders(code, await runToken(code)));
+}
+
+export async function markPickupAction(
+  code: string,
+  itemId: string,
+  input: { status: string; note?: string; price?: string },
+): Promise<ActionResult> {
+  return attempt(async () => markPickup(code, await runToken(code), itemId, input));
+}
+
+export async function receiptAction(code: string, receipt: { subtotal: string; tax: string; tip: string }): Promise<ActionResult> {
+  return attempt(async () => enterReceipt(code, await runToken(code), receipt));
+}
+
+export async function settleAction(code: string, move: string, opts: { memberId?: string; method?: string } = {}): Promise<ActionResult> {
+  return attempt(async () => settleMove(code, await runToken(code), move, opts));
+}
+
+export async function closeRunAction(code: string): Promise<ActionResult> {
+  return attempt(async () => closeRun(code, await runToken(code)));
+}
+

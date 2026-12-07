@@ -50,3 +50,19 @@ export async function deleteOrderItem(db: Queryable, crewMemberId: string, itemI
     .returning({ id: orderItems.id });
   return rows.length > 0;
 }
+
+/** Runner at pickup: mark an item got / substituted / unavailable. Only items on this run's crew. */
+export async function setPickupStatus(
+  db: Queryable,
+  itemId: string,
+  runCrewMemberIds: string[],
+  patch: { pickupStatus: "pending" | "got" | "substituted" | "unavailable"; substituteNote: string | null; substitutePriceCents: number | null },
+): Promise<OrderItem | null> {
+  if (runCrewMemberIds.length === 0) return null;
+  const [row] = await db
+    .update(orderItems)
+    .set(patch)
+    .where(and(eq(orderItems.id, itemId), inArray(orderItems.crewMemberId, runCrewMemberIds)))
+    .returning();
+  return row ?? null;
+}

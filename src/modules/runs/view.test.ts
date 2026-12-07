@@ -63,3 +63,21 @@ test("status reflects the cutoff, and Find it hides without a restaurant name", 
   const nick = { ...data, run: { ...data.run, restaurantName: null } };
   assert.equal(buildRunView(nick, "a", now, "ios").findItUrl, null);
 });
+
+test("someone taken off the run sees a notice, not the board", () => {
+  const view = buildRunView(data, "d", now, "other");
+  assert.equal(view.viewer, null);
+  assert.equal(view.viewerNotice, "declined");
+  assert.equal(view.board, null);
+  assert.ok(!JSON.stringify(view).includes("Secret"));
+});
+
+test("every viewer gets a money view, private to them", () => {
+  const runner = buildRunView(data, "r", now, "other");
+  assert.ok(runner.money.board);
+  assert.equal(runner.money.mine, null);
+  const crew = buildRunView(data, "b", now, "other");
+  assert.equal(crew.money.board, null);
+  assert.ok(crew.money.mine);
+  assert.equal(crew.myItems[0]!.pickupStatus, "pending");
+});

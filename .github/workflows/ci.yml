@@ -19,6 +19,15 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
+      - name: Migrations match the schema
+        run: |
+          npx drizzle-kit generate --name drift_check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::The schema changed without a matching migration. Run npm run db:generate and commit drizzle/."
+            git status --porcelain drizzle
+            git diff drizzle | head -200
+            exit 1
+          fi
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests

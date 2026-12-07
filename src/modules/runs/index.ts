@@ -14,6 +14,7 @@ export {
   type CrewRole,
 } from "./rules.ts";
 export { buildRunView, type RunView, type ViewItem, type ViewMember, type ViewPerson, type BoardGroup } from "./view.ts";
+export { buildMoneyView, type MoneyView, type MyMoney, type MoneyRow, type PayMode } from "./money-view.ts";
 export {
   createRun,
   joinRun,
@@ -30,3 +31,16 @@ export {
   type MyRun,
   type CreateRunInput,
 } from "./service.ts";
+export {
+  savePayHandle,
+  setRunnerTip,
+  markPrepaySent,
+  confirmPrepay,
+  dropUnpaidOrders,
+  markPickup,
+  enterReceipt,
+  settleMove,
+  closeRun,
+  SUBSTITUTE_NOTE_MAX,
+  type PickupInput,
+} from "./money-service.ts";
