@@ -135,6 +135,26 @@ Payment link formats belong to those companies and can change. Keep them in one 
 - The runner sees everyone's status; each crew member sees only their own. No public "who still owes" list.
 - Nothing is verified with Venmo, Cash App or banks. It's an honour system between people who know each other, and the app doesn't need anyone's financial accounts.
 
+### When things go wrong
+
+**Wrong or missing items**
+- When ordering, a crew member can add a **backup choice** ("if no McFlurry, get a sundae") so the runner isn't stuck guessing at the counter.
+- At pickup, the runner taps any item and marks it **got / substituted / unavailable**. Substitutions take a short note and an optional new price.
+- That person's share **recalculates automatically**, and they get a heads-up that something changed before they pay.
+
+**Late or missing payments**
+- **Nudge:** the runner can send one friendly, private reminder ("Your share for McDonald's · Oct 31 is $12.40"). No public lists, no shaming, and limited to one nudge per day.
+- **Pay-first runs:** a runner can require payment before they head out, either for the whole run or for specific people. Pay-first orders need a price on each item; the person pays that estimate up front, and any difference after the receipt is settled the usual way.
+
+**Payment history warning (runners only)**
+For a crew member who repeatedly doesn't pay, runners get a heads-up when that person joins one of their runs:
+- **Facts, not labels:** "2 unpaid runs in the last 60 days." Never words like "deadbeat."
+- **Who sees it:** only the runner of that run, and only within the same squad. The crew never sees it.
+- **What counts:** a share still owed 7 days after the run closed. It **clears as soon as they pay**, and anything older than 60 days drops off.
+- **Runner's choice:** *let them in as normal* or *require pay-first* for that person.
+- **No bans.** The app never blocks anyone from Chow Run. Pay-first keeps everyone in the customer base while protecting the runner's money.
+- Guests have no history, so runners can set **"pay first for guests"** on a run to close that gap.
+
 ### Privacy
 - Payment handles are shown only to the crew on runs where that person is the runner.
 - No card numbers, bank details or account logins are ever collected.
@@ -155,11 +175,13 @@ runs             id, squad_id (nullable), runner_id, restaurant_id | restaurant_
                  cutoff_at, tax_cents, tip_cents, created_at, expires_at
 
 crew_members     id, run_id, user_id (nullable), guest_name, guest_avatar_seed, guest_token_hash
-order_items      id, crew_member_id, item_name, options, notes, qty, price_cents
+order_items      id, crew_member_id, item_name, options, notes, qty, price_cents,
+                 backup_choice, pickup_status (pending|got|substituted|unavailable),
+                 substitute_note
 
 payments         id, run_id, crew_member_id, share_cents, runner_tip_cents,
                  status (owed|sent|confirmed), method (venmo|cashapp|paypal|zelle|cash),
-                 sent_at, confirmed_at
+                 pay_first (bool), last_nudged_at, sent_at, confirmed_at
 payment_handles  id, user_id | run_id (guest runner), method, handle
 
 usuals           id, user_id, restaurant_id, items_json
@@ -284,6 +306,7 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 
 - [x] **Payments:** the app never handles money. Restaurant tax/tip are split in proportion to orders, and each person picks an optional, private runner tip.
 - [x] **Avatars:** no photos. Browser-generated identicons from a random seed, with reroll.
+- [x] **Non-payers:** factual, runner-only, squad-scoped warning that clears on payment and fades after 60 days. Runners choose "let in" or "pay first." No bans.
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
 ### Still open
