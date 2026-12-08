@@ -17,6 +17,7 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 - **Go-live kit built:** `deploy/` (Compose for one Lightsail server: Caddy HTTPS, app, worker, Postgres, one-shot migrate; `setup.sh`, `update.sh`, `backup.sh` to S3), images published to GHCR by `.github/workflows/images.yml`, SES email via hand-rolled SigV4 (`src/adapters/aws`), production migrator (`src/db/migrate.ts`), security headers in `next.config.ts`, `/privacy`. Steps for the AWS side: `docs/DEPLOY.md`.
 - **Quality pass done:** phone screenshot tour (`e2e/tour.spec.ts`, printed into the CI log by `scripts/print-tour.mjs`), fixes, `npm run field` + `docs/FIELD_TEST.md` for a Wi-Fi field test.
 - **Squad menus built:** `menus` block remembers what a squad orders at each restaurant (with last price) and offers tap-to-fill quick picks on that squad's runs.
+- **Regular runs built:** `schedules` block (pure `index.ts`, DB in `server.ts`, worker job in `jobs.ts`). Squad admins set restaurant + days + time (saved in UTC, no time zone stored); the worker asks the squad "anyone running?" with a pre-filled Start a run link.
 - **Next:** a real squad field test (`docs/FIELD_TEST.md`), then the maintainer runs `docs/DEPLOY.md`.
 - **No new npm packages can be added from the cloud session** (no network for installs; `npm ci` needs the lockfile to match). Prefer node built-ins, or add packages from the Mac and commit `package-lock.json`.
 

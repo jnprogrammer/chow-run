@@ -4,8 +4,11 @@ import { env } from "@/config/env.ts";
 import { Avatar, initials } from "@/modules/avatars";
 import { listSquadRuns } from "@/modules/runs";
 import { getSquad } from "@/modules/squads";
+import { SCHEDULES_PER_SQUAD } from "@/modules/schedules";
+import { listSchedules } from "@/modules/schedules/server.ts";
 import { requireUser } from "@/app/_lib/session.ts";
 import { InviteCard, LeaveSquadButton, RemoveMemberButton } from "../SquadForms.tsx";
+import { RegularRuns } from "../RegularRuns.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Squad · Chow Run", robots: { index: false } };
@@ -17,6 +20,7 @@ export default async function SquadPage({ params }: { params: Promise<{ id: stri
   if (!detail) notFound();
   const { squad, myRole, members } = detail;
   const runs = (await listSquadRuns(user.id)).filter((r) => r.squadId === squad.id);
+  const schedules = await listSchedules(squad.id, user.id);
   const inviteUrl = new URL(`/s/${squad.inviteCode}`, env.APP_URL).toString();
 
   return (
@@ -45,6 +49,8 @@ export default async function SquadPage({ params }: { params: Promise<{ id: stri
           </ul>
         )}
       </section>
+
+      <RegularRuns squadId={squad.id} items={schedules} isAdmin={myRole === "admin"} max={SCHEDULES_PER_SQUAD} />
 
       <InviteCard url={inviteUrl} isAdmin={myRole === "admin"} squadId={squad.id} />
 

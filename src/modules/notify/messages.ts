@@ -36,6 +36,12 @@ export function appealReceived(title: string, code: string): Message {
   return { title: "Someone appealed", body: `${title}. They're offering to pay up front.`, url: runUrl(code) };
 }
 
+/** A squad's regular run: ask whether anyone's running. Opens "Start a run" filled in. */
+export function runTime(restaurant: string, squadName: string, squadId: string): Message {
+  const q = new URLSearchParams({ squad: squadId, restaurant });
+  return { title: `${restaurant} time?`, body: `${squadName} usually orders now. Anyone running? Tap to start the run.`, url: `/new?${q}` };
+}
+
 /** Only same-site paths go into an alert, so a tap can never open somewhere else. */
 export function isSafeUrl(url: string): boolean {
   return /^\/(?![/\\])/.test(url);

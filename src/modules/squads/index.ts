@@ -4,6 +4,7 @@ export {
   createSquad,
   listMySquads,
   isSquadMember,
+  squadRole,
   getSquad,
   squadForInvite,
   joinSquad,

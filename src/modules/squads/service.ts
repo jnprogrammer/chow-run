@@ -65,6 +65,16 @@ export async function listMySquads(userId: string, db: Queryable = getDb()): Pro
   return mine.map((s) => ({ ...s, memberCount: counts.find((c) => c.squadId === s.id)?.n ?? 1 }));
 }
 
+/** Your role in a squad, or null if you're not in it. */
+export async function squadRole(db: Queryable, squadId: string, userId: string): Promise<"admin" | "member" | null> {
+  const [row] = await db
+    .select({ role: squadMembers.role })
+    .from(squadMembers)
+    .where(and(eq(squadMembers.squadId, squadId), eq(squadMembers.userId, userId)))
+    .limit(1);
+  return row?.role ?? null;
+}
+
 export async function isSquadMember(db: Queryable, squadId: string, userId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: squadMembers.id })
