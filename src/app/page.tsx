@@ -8,8 +8,8 @@ import { allRunTokens, currentUser } from "./_lib/session.ts";
 // you can be running one run and on the crew of another.
 export const dynamic = "force-dynamic";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ join?: string }> }) {
-  const { join } = await searchParams;
+export default async function Home({ searchParams }: { searchParams: Promise<{ join?: string; deleted?: string }> }) {
+  const { join, deleted } = await searchParams;
   const myRuns = await listMyRuns(await allRunTokens());
   const user = await currentUser();
   const squads = user ? await listMySquads(user.id) : [];
@@ -32,6 +32,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ j
         )}
       </div>
       <p className="muted">Get the crew&apos;s order right.</p>
+      {deleted && !user ? (
+        <p className="ok" role="status">
+          Your account is deleted.
+        </p>
+      ) : null}
 
       <div className="stack">
         <Link href="/new" className="button primary big">

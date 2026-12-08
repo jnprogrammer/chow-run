@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { InputError } from "@/lib/input.ts";
-import { AuthError, requestMagicLink, safeNextPath, updateProfile, verifyMagicLink } from "@/modules/auth";
+import { AuthError, deleteAccount, requestMagicLink, safeNextPath, updateProfile, verifyMagicLink } from "@/modules/auth";
 import { saveUserHandle } from "@/modules/payments/server.ts";
 import { applyUsual, claimRuns, memberIdForRun, RunError, saveRunAsUsual } from "@/modules/runs";
 import { saveSubscription } from "@/modules/notify";
-import { createSquad, joinSquad, leaveSquad, refreshInvite, removeSquadMember, SquadError } from "@/modules/squads";
+import { createSquad, joinSquad, leaveAllSquads, leaveSquad, refreshInvite, removeSquadMember, SquadError } from "@/modules/squads";
 import { addPreference, deleteUsual, removePreference } from "@/modules/usuals";
 import { allRunTokens, currentUser, runToken, setSessionCookie, signOutHere } from "./_lib/session.ts";
 import type { ActionResult } from "./actions.ts";
@@ -58,6 +58,19 @@ export async function finishSignInAction(_prev: ActionResult | null, form: FormD
 export async function signOutAction(): Promise<void> {
   await signOutHere();
   redirect("/");
+}
+
+/** Delete the signed-in account and everything saved to it, then sign out here. */
+export async function deleteAccountAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const result = await attempt(async () => {
+    if (form.get("confirm") !== "delete") throw new AuthError("bad_link", "Type delete to confirm.");
+    const user = await signedIn();
+    await leaveAllSquads(user.id);
+    await deleteAccount(user.id);
+    await signOutHere();
+  });
+  if (!result.ok) return result;
+  redirect("/?deleted=1");
 }
 
 // ---------- profile ----------

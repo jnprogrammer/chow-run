@@ -8,6 +8,7 @@ export {
   squadForInvite,
   joinSquad,
   leaveSquad,
+  leaveAllSquads,
   removeSquadMember,
   refreshInvite,
   mySquadIds,

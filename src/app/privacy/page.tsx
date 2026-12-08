@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Accounts (optional):</strong> your email, the name you choose, your avatar code, saved pay handles, allergies or things to
-          avoid, your usuals and squads. Kept until you remove them.
+          avoid, your usuals and squads. Kept until you remove them, or until you delete your account from your profile page.
         </li>
         <li>
           <strong>Sign-in:</strong> links work once and expire after {LINK_TTL_MIN} minutes. Staying signed in lasts {SESSION_DAYS} days per

@@ -121,6 +121,18 @@ export async function updateProfile(userId: string, input: { displayName?: unkno
   await getDb().update(users).set(patch).where(eq(users.id, userId));
 }
 
+/**
+ * Delete an account for good. The database removes what hangs off it (sessions, usuals,
+ * preferences, saved pay handles, alert subscriptions, squad places). Past orders stay on
+ * their runs, unlinked, until those runs are purged. Callers leave squads first so each keeps an admin.
+ */
+export async function deleteAccount(userId: string): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    const [user] = await tx.delete(users).where(eq(users.id, userId)).returning({ email: users.email });
+    if (user?.email) await tx.delete(magicLinks).where(eq(magicLinks.email, user.email));
+  });
+}
+
 export async function getUsers(db: Queryable, ids: string[]): Promise<User[]> {
   if (ids.length === 0) return [];
   return db.select().from(users).where(inArray(users.id, ids));
