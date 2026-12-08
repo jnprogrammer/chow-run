@@ -6,6 +6,7 @@ import { initials } from "@/modules/avatars";
 import type { PaymentMethod } from "@/modules/payments";
 import {
   addPreferenceAction,
+  deleteAccountAction,
   deleteUsualAction,
   removePreferenceAction,
   saveMyHandleAction,
@@ -203,5 +204,55 @@ export function UsualsList({ usuals }: { usuals: { id: string; restaurantName: s
         </ul>
       )}
     </section>
+  );
+}
+
+/** Two steps on purpose: open it, then type "delete". */
+export function DeleteAccount() {
+  const [state, action, pending] = useActionState(deleteAccountAction, null);
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  if (!open) {
+    return (
+      <p>
+        <button type="button" className="link" onClick={() => setOpen(true)}>
+          Delete my account
+        </button>
+      </p>
+    );
+  }
+  return (
+    <form action={action} className="card" aria-label="Delete your account">
+      <h2>Delete your account</h2>
+      <p className="small">
+        This removes your email, name, saved pay handles, preferences, usuals, alerts and squad places, and signs you out
+        everywhere. It can&apos;t be undone. Orders you already placed stay on those runs until the runs are deleted
+        automatically.
+      </p>
+      <div className="field">
+        <label htmlFor="confirm-delete">Type delete to confirm</label>
+        <input
+          id="confirm-delete"
+          name="confirm"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value.trim().toLowerCase())}
+          autoComplete="off"
+          autoCapitalize="none"
+        />
+      </div>
+      {state && !state.ok ? (
+        <p className="error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      <div className="row">
+        <button type="submit" className="danger" disabled={pending || typed !== "delete"}>
+          Delete for good
+        </button>
+        <button type="button" onClick={() => setOpen(false)}>
+          Keep my account
+        </button>
+      </div>
+    </form>
   );
 }

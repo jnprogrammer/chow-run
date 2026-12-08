@@ -6,7 +6,7 @@ import { signOutAction } from "@/app/account-actions.ts";
 import { requireUser } from "@/app/_lib/session.ts";
 import { pushPublicKey } from "@/modules/notify";
 import { AlertsButton } from "@/app/_lib/AlertsButton.tsx";
-import { ProfileForm, MyHandles, Preferences, UsualsList } from "./MeForms.tsx";
+import { DeleteAccount, ProfileForm, MyHandles, Preferences, UsualsList } from "./MeForms.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your profile · Chow Run" };
@@ -62,6 +62,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           <form action={signOutAction}>
             <button type="submit">Sign out on this device</button>
           </form>
+
+          <DeleteAccount />
         </>
       )}
     </main>

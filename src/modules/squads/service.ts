@@ -128,15 +128,24 @@ async function requireAdmin(db: Queryable, squadId: string, userId: string): Pro
 
 /** Leave a squad. If the last admin leaves, the longest-standing member becomes admin. */
 export async function leaveSquad(squadId: string, userId: string): Promise<void> {
+  await getDb().transaction((tx) => leaveOne(tx, squadId, userId));
+}
+
+/** Leave every squad, e.g. before deleting an account. Each squad keeps an admin, or is removed if empty. */
+export async function leaveAllSquads(userId: string): Promise<void> {
   await getDb().transaction(async (tx) => {
-    await tx.delete(squadMembers).where(and(eq(squadMembers.squadId, squadId), eq(squadMembers.userId, userId)));
-    const rest = await tx.select().from(squadMembers).where(eq(squadMembers.squadId, squadId)).orderBy(asc(squadMembers.joinedAt));
-    if (rest.length === 0) {
-      await tx.delete(squads).where(eq(squads.id, squadId));
-    } else if (!rest.some((m) => m.role === "admin")) {
-      await tx.update(squadMembers).set({ role: "admin" }).where(eq(squadMembers.id, rest[0]!.id));
-    }
+    for (const squadId of await mySquadIds(tx, userId)) await leaveOne(tx, squadId, userId);
   });
+}
+
+async function leaveOne(tx: Queryable, squadId: string, userId: string): Promise<void> {
+  await tx.delete(squadMembers).where(and(eq(squadMembers.squadId, squadId), eq(squadMembers.userId, userId)));
+  const rest = await tx.select().from(squadMembers).where(eq(squadMembers.squadId, squadId)).orderBy(asc(squadMembers.joinedAt));
+  if (rest.length === 0) {
+    await tx.delete(squads).where(eq(squads.id, squadId));
+  } else if (!rest.some((m) => m.role === "admin")) {
+    await tx.update(squadMembers).set({ role: "admin" }).where(eq(squadMembers.id, rest[0]!.id));
+  }
 }
 
 export async function removeSquadMember(squadId: string, adminId: string, memberUserId: string): Promise<void> {

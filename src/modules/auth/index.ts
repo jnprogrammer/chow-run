@@ -17,6 +17,7 @@ export {
   userForSession,
   endSession,
   updateProfile,
+  deleteAccount,
   getUsers,
   purgeAuth,
   AuthError,

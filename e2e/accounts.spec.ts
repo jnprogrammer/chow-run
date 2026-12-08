@@ -157,6 +157,28 @@ test("accounts, squads, usuals and preferences", async ({ browser }) => {
   await alpha.page.getByRole("button", { name: "Sign out on this device" }).click();
   await expect(alpha.page.getByRole("link", { name: "Sign in" })).toBeVisible();
 
+  // Rae deletes their account. Alpha becomes the squad admin, and Rae's email starts fresh.
+  await rae.page.goto("/me");
+  await rae.page.getByRole("button", { name: "Delete my account" }).click();
+  const del = rae.page.getByRole("form", { name: "Delete your account" });
+  await expect(del.getByRole("button", { name: "Delete for good" })).toBeDisabled();
+  await del.getByLabel("Type delete to confirm").fill("delete");
+  await del.getByRole("button", { name: "Delete for good" }).click();
+  await expect(rae.page.getByText("Your account is deleted.")).toBeVisible();
+  await expect(rae.page.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  await alpha.page.goto("/signin");
+  await signIn(alpha.page, alphaEmail);
+  await expect(alpha.page.getByTestId("account-link")).toHaveText("Alpha One");
+  await alpha.page.goto("/squads");
+  await alpha.page.getByRole("link", { name: /Second squad/ }).click();
+  await expect(alpha.page.getByTestId("squad-members")).not.toContainText("Rae Runner");
+  await expect(alpha.page.getByTestId("invite-url")).toBeVisible(); // admins see the invite link
+
+  await rae.page.goto("/signin");
+  await signIn(rae.page, raeEmail);
+  await expect(rae.page.getByRole("heading", { name: "Welcome to Chow Run" })).toBeVisible();
+
   await rae.context.close();
   await alpha.context.close();
 });
