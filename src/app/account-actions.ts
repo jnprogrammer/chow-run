@@ -8,6 +8,7 @@ import { applyUsual, claimRuns, memberIdForRun, RunError, saveRunAsUsual } from 
 import { saveSubscription } from "@/modules/notify";
 import { createSquad, joinSquad, leaveAllSquads, leaveSquad, refreshInvite, removeSquadMember, SquadError } from "@/modules/squads";
 import { addPreference, deleteUsual, removePreference } from "@/modules/usuals";
+import { addSchedule, removeSchedule, ScheduleError } from "@/modules/schedules/server.ts";
 import { allRunTokens, currentUser, runToken, setSessionCookie, signOutHere } from "./_lib/session.ts";
 import type { ActionResult } from "./actions.ts";
 
@@ -22,7 +23,7 @@ async function attempt(fn: () => Promise<unknown>): Promise<ActionResult> {
     return { ok: true };
   } catch (e) {
     if (e instanceof InputError) return { ok: false, error: e.message, field: e.field };
-    if (e instanceof AuthError || e instanceof RunError || e instanceof SquadError) return { ok: false, error: e.message };
+    if (e instanceof AuthError || e instanceof RunError || e instanceof SquadError || e instanceof ScheduleError) return { ok: false, error: e.message };
     if (e instanceof RangeError) return { ok: false, error: e.message };
     console.error(e);
     return { ok: false, error: "Something went wrong. Try again." };
@@ -143,6 +144,23 @@ export async function removeSquadMemberAction(squadId: string, memberUserId: str
 
 export async function refreshInviteAction(squadId: string): Promise<ActionResult> {
   return attempt(async () => refreshInvite(squadId, (await signedIn()).id));
+}
+
+// ---------- regular runs ----------
+
+/** The form sends days and time already converted to UTC by the browser. */
+export async function addScheduleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  return attempt(async () =>
+    addSchedule(String(form.get("squadId") ?? ""), (await signedIn()).id, {
+      restaurantName: form.get("restaurantName"),
+      days: form.get("days"),
+      minuteUtc: form.get("minuteUtc"),
+    }),
+  );
+}
+
+export async function removeScheduleAction(squadId: string, scheduleId: string): Promise<ActionResult> {
+  return attempt(async () => removeSchedule(squadId, (await signedIn()).id, scheduleId));
 }
 
 // ---------- alerts ----------

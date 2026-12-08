@@ -55,3 +55,9 @@ type MemberPatch = Partial<Pick<CrewMember, "status" | "payFirst" | "warningAck"
 export async function updateCrewMember(db: Queryable, runId: string, memberId: string, patch: MemberPatch): Promise<void> {
   await db.update(crewMembers).set(patch).where(and(eq(crewMembers.runId, runId), eq(crewMembers.id, memberId)));
 }
+
+/** Everyone on a set of runs (for squad stats). */
+export async function listCrewForRuns(db: Queryable, runIds: string[]): Promise<CrewMember[]> {
+  if (runIds.length === 0) return [];
+  return db.select().from(crewMembers).where(inArray(crewMembers.runId, runIds));
+}

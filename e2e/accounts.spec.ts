@@ -137,6 +137,7 @@ test("accounts, squads, usuals and preferences", async ({ browser }) => {
   await rae.page.goto("/squads");
   await rae.page.getByRole("link", { name: /Second squad/ }).click();
   await rae.page.getByRole("link", { name: "Start a run for Second squad" }).click();
+  await expect(rae.page.getByRole("heading", { name: "Start a run" })).toBeVisible();
   await rae.page.getByLabel("Restaurant").fill("Chipotle");
   await rae.page.getByRole("button", { name: "Start the run" }).click();
   const squadCode = (await rae.page.getByTestId("run-code").textContent())!.trim();
@@ -151,6 +152,28 @@ test("accounts, squads, usuals and preferences", async ({ browser }) => {
   // History lists Alpha's runs.
   await alpha.page.goto("/me/history");
   await expect(alpha.page.getByTestId("history")).toContainText("Chipotle");
+
+  // Rae sets a regular run for the squad; Alpha sees it but can't change it.
+  await rae.page.goto("/squads");
+  await rae.page.getByRole("link", { name: /Second squad/ }).click();
+  const regular = rae.page.getByRole("form", { name: "Add a regular run" });
+  await regular.getByLabel("Restaurant").fill("Taco Bell");
+  await regular.getByLabel("Tue").check();
+  await regular.getByLabel("Time").fill("11:30");
+  await regular.getByRole("button", { name: "Add regular run" }).click();
+  await expect(rae.page.getByTestId("regular-runs")).toContainText("Taco Bell · Tue · 11:30 AM");
+  const squadUrl = rae.page.url();
+  // Squad stats: who ran, and what the squad orders most.
+  await expect(rae.page.getByTestId("squad-runners")).toContainText("Rae Runner2 runs");
+  await expect(rae.page.getByTestId("squad-top-items")).toContainText("Burrito · Chipotle");
+  await alpha.page.goto(squadUrl);
+  await expect(alpha.page.getByTestId("regular-runs")).toContainText("Taco Bell · Tue · 11:30 AM");
+  await expect(alpha.page.getByRole("form", { name: "Add a regular run" })).toHaveCount(0);
+  // The alert's link opens Start a run with the squad and restaurant filled in.
+  const squadId = squadUrl.split("/").pop()!;
+  await alpha.page.goto(`/new?squad=${squadId}&restaurant=Taco+Bell`);
+  await expect(alpha.page.getByLabel("Restaurant")).toHaveValue("Taco Bell");
+  await expect(alpha.page.locator("#squadId")).toHaveValue(squadId);
 
   // Signing out works on this device.
   await alpha.page.goto("/me");

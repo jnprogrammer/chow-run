@@ -13,6 +13,8 @@ interface Props {
   account?: { displayName: string; avatarSeed: string } | null;
   squads?: { id: string; name: string }[];
   squadId?: string;
+  /** Filled in from a regular-run alert. */
+  restaurantName?: string;
 }
 
 /** Minutes from now until a "HH:MM" time today (or tomorrow, if it's already passed). */
@@ -25,7 +27,7 @@ function minutesUntil(time: string, now = new Date()): number | null {
   return Math.ceil((at.getTime() - now.getTime()) / 60_000);
 }
 
-export function NewRunForm({ quickPicks, maxCutoffMin, limits, account = null, squads = [], squadId = "" }: Props) {
+export function NewRunForm({ quickPicks, maxCutoffMin, limits, account = null, squads = [], squadId = "", restaurantName = "" }: Props) {
   const [state, formAction, pending] = useActionState(createRunAction, null);
   const [pick, setPick] = useState<string>(String(quickPicks[1] ?? 30));
   const [customTime, setCustomTime] = useState("");
@@ -49,7 +51,7 @@ export function NewRunForm({ quickPicks, maxCutoffMin, limits, account = null, s
     <form action={formAction} className="card">
       <div className="field">
         <label htmlFor="restaurantName">Restaurant</label>
-        <input id="restaurantName" name="restaurantName" maxLength={limits.restaurant} placeholder="McDonald's" autoComplete="off" />
+        <input id="restaurantName" name="restaurantName" maxLength={limits.restaurant} defaultValue={restaurantName} placeholder="McDonald's" autoComplete="off" />
       </div>
       <div className="field">
         <label htmlFor="nickname">

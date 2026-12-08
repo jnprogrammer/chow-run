@@ -1,5 +1,5 @@
 /** Squad menus: remember what the squad orders, suggest it next time. */
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { Queryable } from "../../db/client.ts";
 import { restaurantKey } from "../usuals/index.ts";
 import { menuItems } from "./schema.ts";
@@ -46,4 +46,14 @@ export async function squadMenu(db: Queryable, squadId: string, restaurantName: 
     .where(and(eq(menuItems.squadId, squadId), eq(menuItems.restaurantKey, key)))
     .limit(200);
   return rankMenu(rows, limit);
+}
+
+/** The squad's most-ordered items anywhere, for the squad page. */
+export async function topSquadItems(db: Queryable, squadId: string, limit = 5): Promise<{ itemName: string; restaurantKey: string; timesOrdered: number }[]> {
+  return db
+    .select({ itemName: menuItems.itemName, restaurantKey: menuItems.restaurantKey, timesOrdered: menuItems.timesOrdered })
+    .from(menuItems)
+    .where(eq(menuItems.squadId, squadId))
+    .orderBy(desc(menuItems.timesOrdered), desc(menuItems.lastOrderedAt))
+    .limit(limit);
 }

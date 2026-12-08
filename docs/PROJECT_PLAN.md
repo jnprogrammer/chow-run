@@ -105,8 +105,8 @@ Four stages, matching the run's status (`open → locked → picked_up → close
 ### v0.3 and later
 - ✅ Saved restaurant menus with prices: built automatically from what the squad orders on squad runs, offered as tap-to-fill quick picks.
 - Multiple runners or multiple restaurants per run.
-- Recurring runs ("Taco Tuesday").
-- Basic stats (most popular items, who runs the most).
+- ✅ Recurring runs ("Taco Tuesday"): a squad admin sets regular runs (restaurant, days, time). At that time the squad gets asked "anyone running?" with a link that opens Start a run filled in. Nobody is signed up to run, and no alert goes out if a squad run at that place already started. Times are saved in UTC (the phone converts), so no time zone is stored; a clock change moves the alert by an hour until someone edits it.
+- ✅ Basic stats (most popular items, who runs the most): on the squad page. Runs, orders and runs per runner cover the last 30 days (runs are deleted after that); most-ordered items come from the squad menu. Counts runs and orders, never people, and nothing about money.
 
 ### Non-goals (for now)
 - Processing payments.

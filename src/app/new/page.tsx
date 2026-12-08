@@ -10,8 +10,8 @@ export const metadata = { title: "Start a run · Chow Run" };
 
 export const dynamic = "force-dynamic";
 
-export default async function NewRunPage({ searchParams }: { searchParams: Promise<{ squad?: string }> }) {
-  const { squad } = await searchParams;
+export default async function NewRunPage({ searchParams }: { searchParams: Promise<{ squad?: string; restaurant?: string }> }) {
+  const { squad, restaurant } = await searchParams;
   const user = await currentUser();
   const squads = user ? (await listMySquads(user.id)).map((s) => ({ id: s.id, name: s.name })) : [];
   return (
@@ -27,6 +27,7 @@ export default async function NewRunPage({ searchParams }: { searchParams: Promi
         account={user ? { displayName: user.displayName === NEW_MEMBER_NAME ? "" : user.displayName, avatarSeed: user.avatarSeed } : null}
         squads={squads}
         squadId={squads.some((s) => s.id === squad) ? squad! : ""}
+        restaurantName={typeof restaurant === "string" ? restaurant.slice(0, RESTAURANT_MAX) : ""}
       />
     </main>
   );

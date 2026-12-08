@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { menuLabel, rankMenu } from "./rules.ts";
+import { restaurantLabel } from "./rules.ts";
 
 const e = (itemName: string, times: number, day: number) => ({
   itemName,
@@ -19,4 +20,9 @@ test("most-ordered first, then most recent", () => {
 test("menu labels", () => {
   assert.equal(menuLabel({ itemName: "#2 combo", options: "large", priceCents: 1049 }), "#2 combo (large) · $10.49");
   assert.equal(menuLabel({ itemName: "Fries", options: "", priceCents: null }), "Fries");
+});
+
+test("restaurant keys read nicely", () => {
+  assert.equal(restaurantLabel("taco bell"), "Taco Bell");
+  assert.equal(restaurantLabel("mcdonalds"), "Mcdonalds");
 });

@@ -22,3 +22,8 @@ export function menuLabel(e: { itemName: string; options: string; priceCents: nu
   const price = e.priceCents === null ? "" : ` · $${(e.priceCents / 100).toFixed(2)}`;
   return `${e.itemName}${e.options ? ` (${e.options})` : ""}${price}`;
 }
+
+/** Menus store a matching key ("taco bell"); show it as "Taco Bell". */
+export function restaurantLabel(key: string): string {
+  return key.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}

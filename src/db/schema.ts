@@ -9,3 +9,4 @@ export * from "../modules/orders/schema.ts";
 export * from "../modules/payments/schema.ts";
 export * from "../modules/notify/schema.ts";
 export * from "../modules/menus/schema.ts";
+export * from "../modules/schedules/schema.ts";
