@@ -2,15 +2,16 @@
  * The parts of runs that need an account: claiming guest spots after signing in,
  * squad runs on the home screen, "My usual", and order history.
  */
-import { and, desc, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne } from "drizzle-orm";
 import { getDb } from "../../db/client.ts";
 import { InputError } from "../../lib/input.ts";
-import { claimCrewMember, findCrewMemberByToken, listMembershipsForUser } from "../crew/index.ts";
+import { claimCrewMember, findCrewMemberByToken, listCrewForRuns, listMembershipsForUser } from "../crew/index.ts";
 import { countItemsForMember, insertOrderItem, listItemsForMembers, MAX_ITEMS_PER_MEMBER } from "../orders/index.ts";
-import { mySquadIds } from "../squads/index.ts";
+import { isSquadMember, mySquadIds } from "../squads/index.ts";
 import { getUsual, saveUsual } from "../usuals/index.ts";
 import { runs } from "./schema.ts";
-import { effectiveStatus, type RunStatus } from "./rules.ts";
+import { effectiveStatus, RUN_RETENTION_DAYS, type RunStatus } from "./rules.ts";
+import { tallyRunners, type RunnerTally } from "./stats.ts";
 import { authorise, findRun, RunError } from "./service.ts";
 
 /** After signing in, link the runs this device joined as a guest to the account. */
@@ -54,6 +55,31 @@ export async function listSquadRuns(userId: string, now = new Date()): Promise<S
       cutoffAt: run.cutoffAt?.toISOString() ?? null,
       squadId: run.squadId!,
     }));
+}
+
+export interface SquadStats {
+  days: number;
+  runs: number;
+  orders: number;
+  runners: RunnerTally[];
+}
+
+/** The squad's last 30 days (what runs still hold): runs, orders, and who ran them. Members only. */
+export async function squadStats(squadId: string, userId: string, now = new Date()): Promise<SquadStats | null> {
+  const db = getDb();
+  if (!(await isSquadMember(db, squadId, userId))) return null;
+  const since = new Date(now.getTime() - RUN_RETENTION_DAYS * 24 * 60 * 60_000);
+  const recent = await db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(and(eq(runs.squadId, squadId), gt(runs.createdAt, since)));
+  const crew = await listCrewForRuns(db, recent.map((r) => r.id));
+  return {
+    days: RUN_RETENTION_DAYS,
+    runs: recent.length,
+    orders: crew.filter((c) => c.status === "joined").length,
+    runners: tallyRunners(crew.filter((c) => c.role === "runner")),
+  };
 }
 
 /** Add your saved usual for this restaurant to your order. */

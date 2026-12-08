@@ -163,6 +163,9 @@ test("accounts, squads, usuals and preferences", async ({ browser }) => {
   await regular.getByRole("button", { name: "Add regular run" }).click();
   await expect(rae.page.getByTestId("regular-runs")).toContainText("Taco Bell · Tue · 11:30 AM");
   const squadUrl = rae.page.url();
+  // Squad stats: who ran, and what the squad orders most.
+  await expect(rae.page.getByTestId("squad-runners")).toContainText("Rae Runner2 runs");
+  await expect(rae.page.getByTestId("squad-top-items")).toContainText("Burrito · Chipotle");
   await alpha.page.goto(squadUrl);
   await expect(alpha.page.getByTestId("regular-runs")).toContainText("Taco Bell · Tue · 11:30 AM");
   await expect(alpha.page.getByRole("form", { name: "Add a regular run" })).toHaveCount(0);

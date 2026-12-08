@@ -18,6 +18,7 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 - **Quality pass done:** phone screenshot tour (`e2e/tour.spec.ts`, printed into the CI log by `scripts/print-tour.mjs`), fixes, `npm run field` + `docs/FIELD_TEST.md` for a Wi-Fi field test.
 - **Squad menus built:** `menus` block remembers what a squad orders at each restaurant (with last price) and offers tap-to-fill quick picks on that squad's runs.
 - **Regular runs built:** `schedules` block (pure `index.ts`, DB in `server.ts`, worker job in `jobs.ts`). Squad admins set restaurant + days + time (saved in UTC, no time zone stored); the worker asks the squad "anyone running?" with a pre-filled Start a run link.
+- **Squad stats built:** on the squad page, "How the squad eats": last 30 days of runs and orders, runs per runner (`runs/stats.ts`, `squadStats`), most-ordered items from the squad menu (`topSquadItems`).
 - **Next:** a real squad field test (`docs/FIELD_TEST.md`), then the maintainer runs `docs/DEPLOY.md`.
 - **No new npm packages can be added from the cloud session** (no network for installs; `npm ci` needs the lockfile to match). Prefer node built-ins, or add packages from the Mac and commit `package-lock.json`.
 

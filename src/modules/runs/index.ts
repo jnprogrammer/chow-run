@@ -48,6 +48,8 @@ export {
 export {
   claimRuns,
   listSquadRuns,
+  squadStats,
+  type SquadStats,
   applyUsual,
   saveRunAsUsual,
   hasUsualFor,
