@@ -4,13 +4,14 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 
 - Full design: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). It's the source of truth; read the relevant section before building a feature.
 - Code rules: [src/modules/README.md](src/modules/README.md).
-- **Current task:** [docs/milestones/M1.md](docs/milestones/M1.md).
+- **Milestone briefs:** [docs/milestones/](docs/milestones/) (M1 guest runs, M4 accounts).
 
 ## Status
 
 - **M0 done** (merged in PR #1): Next.js 16 scaffold, feature blocks, Drizzle schema, Docker, CI.
 - **M1 built:** start a run, join as crew, add/edit orders, runner's live board, lock, read-it-to-the-cashier, Playwright simulated-crew test in CI. Still to do before M1 counts as done: a real squad completes a real chow run. See the brief's status section.
-- **M2 next:** money (see the plan's Payments section and roadmap).
+- **Accounts built early** (M4 minus squads, see `docs/milestones/M4.md`): email sign-in links, "My usual" per restaurant, allergy/avoid/substitute preferences shown to the runner.
+- **Next:** M2 money (see the plan's Payments section), or real email (SES) so sign-in works off a laptop.
 
 ## Hard rules (never break these)
 
@@ -18,7 +19,7 @@ Chow Run is an open-source (AGPL-3.0) web app that helps a military squad coordi
 2. **Chow Run never touches money.** No escrow, no card or bank details. Payments are hand-off links (Venmo / Cash App / PayPal, Zelle copy) plus tracking.
 3. **Avatars are identicons from random seeds**, never from a name or email.
 4. **Dignity in wording:** count orders, never people ("3 orders still open"). Never call people heads, plates, mouths or "the hungry."
-5. **Privacy between crew members:** runner tips, payment status and payment-history warnings are visible only to the person concerned and the runner.
+5. **Privacy between crew members:** runner tips, payment status, payment-history warnings and **allergies/preferences** are visible only to the person concerned and the runner.
 6. **Never commit secrets.** Config comes from env vars (`src/config/env.ts`); `.env.local` is git-ignored.
 
 ## Vocabulary
@@ -48,7 +49,8 @@ Roles belong to a run, not to a person: the same user can be running one run and
 - Relative imports inside `src/modules` use the `.ts` extension (`./split.ts`). Pages may import blocks via `@/modules/<name>`.
 - Unit tests live next to code as `*.test.ts` and use `node:test` + `node:assert/strict`. No test framework.
 - Pure logic stays pure (no DB or network) so it's easy to test.
-- Client components import only **types** from `runs`, `crew` and `orders` (they contain database code). See rule 8 in `src/modules/README.md`.
+- Client components import only **types** from `runs`, `crew`, `orders`, `auth` and `profile` (they contain database code). See rule 8 in `src/modules/README.md`.
+- Sign-in emails: `EMAIL_ADAPTER=console` prints them in the dev terminal; the e2e tests use `outbox` (files). Neither runs in production unless `ALLOW_DEV_EMAIL=1` (tests only).
 - Schema change? Edit the block's `schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
 
 ## Commands

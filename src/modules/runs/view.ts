@@ -32,6 +32,14 @@ export interface ViewPerson {
 
 export interface ViewMember extends ViewPerson {
   items: ViewItem[];
+  /** Allergies, avoids and swaps from the person's account: "Allergy: peanuts". Runner only. */
+  preferences: string[];
+}
+
+/** A saved order, as shown to its owner. */
+export interface ViewUsual {
+  restaurantName: string;
+  items: Omit<ViewItem, "id">[];
 }
 
 /** A consolidated group with ready-to-show labels ("3× #2 combo (large)"). */
@@ -55,16 +63,45 @@ export interface RunView {
   myItems: ViewItem[];
   /** Runner only. */
   board: { members: ViewMember[]; groups: BoardGroup[] } | null;
+  /** The viewer's own account, when signed in. */
+  account: { displayName: string; avatarSeed: string } | null;
+  /** The viewer's usual for this restaurant, if they've saved one. */
+  usual: ViewUsual | null;
+  /** Signed in, on the run, with items, and the run has a name to save under. */
+  canSaveUsual: boolean;
+}
+
+/** Things about the viewer that come from their account, not from the run. */
+export interface ViewerExtras {
+  account: { displayName: string; avatarSeed: string } | null;
+  usual: ViewUsual | null;
 }
 
 export interface RunData {
-  run: { shortCode: string; title: string; restaurantName: string | null; status: RunStatus; cutoffAt: Date | null };
+  run: {
+    shortCode: string;
+    title: string;
+    restaurantName: string | null;
+    nickname?: string | null;
+    status: RunStatus;
+    cutoffAt: Date | null;
+  };
   members: { id: string; role: CrewRole; displayName: string; avatarSeed: string; status?: "joined" | "declined" }[];
   /** Every item on the run with its owner's id. */
   items: (ViewItem & { crewMemberId: string })[];
+  /** Preference labels by crew member id. Only passed in when the viewer is the runner. */
+  preferences?: Map<string, string[]>;
 }
 
-export function buildRunView(data: RunData, viewerId: string | null, now: Date, platform: Platform): RunView {
+const NO_EXTRAS: ViewerExtras = { account: null, usual: null };
+
+export function buildRunView(
+  data: RunData,
+  viewerId: string | null,
+  now: Date,
+  platform: Platform,
+  extras: ViewerExtras = NO_EXTRAS,
+): RunView {
   const members = data.members.filter((m) => m.status !== "declined");
   const memberIds = new Set(members.map((m) => m.id));
   const items = data.items.filter((i) => memberIds.has(i.crewMemberId));
@@ -86,7 +123,7 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
   let board: RunView["board"] = null;
   if (isRunner) {
     const boardMembers = members
-      .map((m) => ({ ...person(m), items: itemsByMember.get(m.id) ?? [] }))
+      .map((m) => ({ ...person(m), items: itemsByMember.get(m.id) ?? [], preferences: data.preferences?.get(m.id) ?? [] }))
       // Runner first, then crew with orders, then crew still deciding.
       .sort((a, b) => Number(b.role === "runner") - Number(a.role === "runner") || Number(b.items.length > 0) - Number(a.items.length > 0));
     const nameOf = new Map(members.map((m) => [m.id, m.displayName]));
@@ -98,6 +135,7 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
     board = { members: boardMembers, groups };
   }
 
+  const myItems = me ? (itemsByMember.get(me.id) ?? []) : [];
   const orderCount = countOrders([...itemsByMember.values()].map((list) => list.length));
   return {
     code: data.run.shortCode,
@@ -108,7 +146,10 @@ export function buildRunView(data: RunData, viewerId: string | null, now: Date, 
     orderCount,
     orderCountLabel: ordersLabel(orderCount),
     viewer: me ? person(me) : null,
-    myItems: me ? (itemsByMember.get(me.id) ?? []) : [],
+    myItems,
     board,
+    account: extras.account,
+    usual: extras.usual,
+    canSaveUsual: Boolean(extras.account && me && myItems.length > 0 && (data.run.restaurantName || data.run.nickname)),
   };
 }

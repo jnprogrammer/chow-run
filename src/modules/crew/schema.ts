@@ -1,4 +1,5 @@
-import { pgTable, pgEnum, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, pgEnum, uuid, text, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
 import { runs } from "../runs/schema.ts";
 import { users } from "../auth/schema.ts";
 
@@ -16,4 +17,8 @@ export const crewMembers = pgTable("crew_members", {
   status: crewStatus("status").notNull().default("joined"),
   guestTokenHash: text("guest_token_hash"), // lets a guest come back and edit; only the hash is stored
   joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("crew_members_run_id_idx").on(t.runId)]);
+}, (t) => [
+  index("crew_members_run_id_idx").on(t.runId),
+  // A signed-in person is on a run once, whichever device they use.
+  uniqueIndex("crew_members_run_user_idx").on(t.runId, t.userId).where(sql`${t.userId} is not null`),
+]);

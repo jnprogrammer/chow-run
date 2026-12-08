@@ -9,6 +9,8 @@ interface Props {
   quickPicks: number[];
   maxCutoffMin: number;
   limits: { restaurant: number; nickname: number; name: number };
+  /** Signed in: start with the account's name and avatar. */
+  account: { displayName: string; avatarSeed: string } | null;
 }
 
 /** Minutes from now until a "HH:MM" time today (or tomorrow, if it's already passed). */
@@ -21,17 +23,17 @@ function minutesUntil(time: string, now = new Date()): number | null {
   return Math.ceil((at.getTime() - now.getTime()) / 60_000);
 }
 
-export function NewRunForm({ quickPicks, maxCutoffMin, limits }: Props) {
+export function NewRunForm({ quickPicks, maxCutoffMin, limits, account }: Props) {
   const [state, formAction, pending] = useActionState(createRunAction, null);
   const [pick, setPick] = useState<string>(String(quickPicks[1] ?? 30));
   const [customTime, setCustomTime] = useState("");
-  const [name, setName] = useState("");
-  const [seed, setSeed] = useState("");
+  const [name, setName] = useState(account?.displayName ?? "");
+  const [seed, setSeed] = useState(account?.avatarSeed ?? "");
   const [timeZone, setTimeZone] = useState("UTC");
 
   // Generated in the browser after load, so server and client render the same HTML.
   useEffect(() => {
-    setSeed(newAvatarSeed());
+    setSeed((s) => s || newAvatarSeed());
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   }, []);
 

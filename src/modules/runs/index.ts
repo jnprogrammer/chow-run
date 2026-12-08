@@ -13,7 +13,7 @@ export {
   type RunStatus,
   type CrewRole,
 } from "./rules.ts";
-export { buildRunView, type RunView, type ViewItem, type ViewMember, type ViewPerson, type BoardGroup } from "./view.ts";
+export { buildRunView, type RunView, type ViewItem, type ViewMember, type ViewPerson, type ViewUsual, type BoardGroup } from "./view.ts";
 export {
   createRun,
   joinRun,
@@ -23,10 +23,13 @@ export {
   extendCutoff,
   getRunView,
   listMyRuns,
+  addMyUsual,
+  saveMyUsual,
   RunError,
   RESTAURANT_MAX,
   NICKNAME_MAX,
   type Run,
   type MyRun,
   type CreateRunInput,
+  type Caller,
 } from "./service.ts";

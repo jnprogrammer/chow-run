@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { EXTEND_BY_MIN, getRunView, normaliseCode } from "@/modules/runs";
 import { NAME_MAX } from "@/modules/crew";
 import { ITEM_MAX, NOTES_MAX, QTY_MAX } from "@/modules/orders";
-import { requestPlatform, runToken } from "@/app/_lib/session.ts";
+import { callerFor, currentUser, requestPlatform } from "@/app/_lib/session.ts";
+import { TopBar } from "@/app/_lib/TopBar.tsx";
 import { RunScreen } from "./RunScreen.tsx";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function RunPage({
   const code = normaliseCode(decodeURIComponent(raw)).replace(/[^A-Z0-9]/g, "");
   if (code !== raw) redirect(`/r/${code}`);
 
-  const view = await getRunView(code, await runToken(code), await requestPlatform());
+  const view = await getRunView(code, await callerFor(code), await requestPlatform());
   if (!view) {
     return (
       <main>
@@ -40,9 +41,7 @@ export default async function RunPage({
 
   return (
     <main>
-      <p>
-        <Link href="/">← Home</Link>
-      </p>
+      <TopBar user={await currentUser()} back={{ href: "/", label: "Home" }} next={`/r/${code}`} />
       <RunScreen
         initialView={view}
         started={started === "1"}

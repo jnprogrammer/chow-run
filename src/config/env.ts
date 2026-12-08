@@ -18,6 +18,13 @@ export const env = {
   get EMAIL_ADAPTER(): string {
     return process.env.EMAIL_ADAPTER ?? "console";
   },
+  /** Lets a production build use the console/outbox email adapters. Tests only. */
+  get ALLOW_DEV_EMAIL(): boolean {
+    return process.env.ALLOW_DEV_EMAIL === "1";
+  },
+  get EMAIL_OUTBOX_DIR(): string {
+    return process.env.EMAIL_OUTBOX_DIR ?? ".email-outbox";
+  },
   get isProduction(): boolean {
     return process.env.NODE_ENV === "production";
   },

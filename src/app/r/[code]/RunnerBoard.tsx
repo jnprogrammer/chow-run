@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { RunView } from "@/modules/runs";
 import { Avatar } from "@/modules/avatars";
 import { extendCutoffAction, lockRunAction } from "@/app/actions.ts";
-import { OrderEditor, ItemSummary } from "./OrderEditor.tsx";
+import { ItemSummary } from "./OrderEditor.tsx";
+import { MyOrder } from "./MyOrder.tsx";
 import { ShareCard } from "./ShareCard.tsx";
 import { CashierMode } from "./CashierMode.tsx";
 import type { Limits } from "./RunScreen.tsx";
@@ -24,6 +25,10 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
   const [cashier, setCashier] = useState(false);
   const board = view.board!;
   const open = view.status === "open";
+  // Allergies go at the top of the counter list, where they can't be missed.
+  const allergies = board.members.flatMap((m) =>
+    m.preferences.filter((p) => p.startsWith("Allergy:")).map((p) => `${m.displayName}: ${p.slice("Allergy:".length).trim()}`),
+  );
 
   async function run(action: () => Promise<{ ok: boolean; error?: string }>) {
     setError(null);
@@ -72,6 +77,11 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
             </button>
           ) : null}
         </div>
+        {allergies.length > 0 ? (
+          <p className="error" style={{ margin: "8px 0" }} data-testid="allergies">
+            Allergies: {allergies.join(" · ")}
+          </p>
+        ) : null}
         {board.groups.length === 0 ? (
           <p className="muted">No orders yet. They&apos;ll appear here as the crew adds them.</p>
         ) : (
@@ -111,6 +121,11 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
                 <strong>{m.displayName}</strong>
                 {m.role === "runner" ? <span className="tag">Runner</span> : null}
               </div>
+              {m.preferences.length > 0 ? (
+                <p className="small" style={{ margin: "4px 0 0 40px", fontWeight: 600 }} data-testid="member-preferences">
+                  {m.preferences.join(" · ")}
+                </p>
+              ) : null}
               {m.items.length === 0 ? (
                 <p className="muted small" style={{ margin: "4px 0 0 40px" }}>
                   No order yet
@@ -129,10 +144,7 @@ export function RunnerBoard({ view, started, extendByMin, limits, refresh }: Pro
         </ul>
       </section>
 
-      <section className="card">
-        <h2>Your order</h2>
-        <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
-      </section>
+      <MyOrder view={view} limits={limits} refresh={refresh} />
 
       {cashier ? <CashierMode groups={board.groups} onClose={() => setCashier(false)} /> : null}
     </>

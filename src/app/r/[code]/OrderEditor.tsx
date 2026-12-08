@@ -5,6 +5,7 @@ import type { ViewItem } from "@/modules/runs";
 import { formatUsd } from "@/modules/payments";
 import { removeItemAction, saveItemAction } from "@/app/actions.ts";
 import type { Limits } from "./RunScreen.tsx";
+import { useHydrated } from "@/app/_lib/useHydrated.ts";
 
 interface Props {
   code: string;
@@ -119,6 +120,7 @@ function ItemForm({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const ready = useHydrated();
   const id = item?.id ?? "new";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -180,7 +182,7 @@ function ItemForm({
         </p>
       ) : null}
       <div className="row">
-        <button type="submit" className="primary" disabled={pending}>
+        <button type="submit" className="primary" disabled={pending || !ready}>
           {item ? "Save" : "Add to my order"}
         </button>
         {onCancel ? (

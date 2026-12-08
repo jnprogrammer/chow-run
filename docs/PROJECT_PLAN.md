@@ -2,7 +2,7 @@
 
 > An open-source web app that helps a squad coordinate group food orders so the person doing the chow run gets every order right, and gets paid back.
 
-Status: M1 built (guest runs) · Last updated: 2026-12-07
+Status: M1 built (guest runs); M4 accounts built early (squads still to come) · Last updated: 2026-12-08
 
 ---
 
@@ -253,10 +253,12 @@ payments         id, run_id, crew_member_id, prepaid_cents, share_cents, runner_
                  --   appeal_note, appeal_tip_cents, appealed_at, appeal_status (pending|accepted|expired)
 payment_handles  id, user_id | run_id (guest runner), method, handle
 
-usuals           id, user_id, restaurant_id, items_json
+usuals           id, user_id, restaurant_key, restaurant_name, items (jsonb), updated_at
+                 -- restaurant_key = name lower-cased, letters and digits only ("chickfila"),
+                 --   so "Chick-fil-A" and "chick fil a" match; one usual per user per key
 preferences      id, user_id, kind (allergy|avoid|substitute), value
-magic_links      id, email, token_hash, expires_at, used_at
-sessions         id, user_id, token_hash, expires_at
+magic_links      id, email, token_hash, created_at, expires_at, used_at
+sessions         id, user_id, token_hash, created_at, expires_at
 push_subs        id, user_id, endpoint, keys_json
 ```
 
@@ -281,7 +283,7 @@ Notes:
 | Language | **TypeScript** everywhere | One language front and back, and easiest for open-source contributors |
 | App framework | **Next.js** (App Router), set up as a **PWA** | Pages and API in one project and one deploy. Installable, works on any phone |
 | Container build | Next.js `output: "standalone"` | Produces a small, self-contained Node server image |
-| Auth | **Auth.js** (email magic-link provider) + database sessions | Magic links without building auth yourself. Guests use a signed cookie |
+| Auth | Our own **email sign-in links** + database sessions (`src/modules/auth`) | About 150 lines on our own tables: one-time links, 15-minute expiry, hashed tokens, 90-day sessions. Auth.js was considered, but its adapter tables (e.g. a user `image` column) don't fit the no-photos rule. Guests use a per-run cookie |
 | Background jobs | **pg-boss** (job queue stored in Postgres), run as a small `worker` process from the same codebase | Cutoff reminders, push sends, data purges, with no Redis or extra service to pay for |
 | DB access | **Drizzle ORM** + SQL migrations | Typed, lightweight, migrations live in the repo |
 | Database | **PostgreSQL** | Portable from a container to RDS/Aurora |
@@ -367,7 +369,7 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 | **M1: guest runs** | Create run, join by link/code, add/edit orders, runner view, lock, Playwright simulated-crew test | The simulated crew test passes in CI, then a real squad completes a real chow run |
 | **M2: money** | Pay-first estimates, receipt split, settle-the-difference, runner tip, Venmo/Cash App/PayPal links, Zelle copy, sent/confirmed tracking | Runner gets paid back without doing the maths |
 | **M3: deploy** | Stage 0 on Lightsail, backups, domain + HTTPS | Public URL in use |
-| **M4: accounts** | Magic link, squads, usuals, preferences | Regulars reorder in one tap |
+| **M4: accounts** | Magic link, squads, usuals, preferences. **Built early (before M2), except squads** | Regulars reorder in one tap |
 | **M5: notifications** | Web Push | Squad gets pinged when a run starts |
 | **M6: polish** | Pay links, menus, history | — |
 
@@ -379,8 +381,12 @@ Someday, AI agents with personas (an indecisive orderer, someone typo-prone, a l
 - [x] **Non-payers:** factual, runner-only, squad-scoped warning that clears on payment and fades after 60 days. Runners choose "let in," "pay first," or "decline on this run." A declined person can send one appeal per run: pay up front plus an optional pre-tip and note. No app-wide bans.
 - [x] **License: AGPL-3.0.** Anyone can use, modify and self-host Chow Run, but if they run a modified version as a service, they must offer their source code to that service's users. This covers code only, never user data.
 
+- [x] **Accounts before payments:** the maintainer moved M4's accounts, usuals and preferences ahead of M2 after trying M1. Squads stay in M4.
+- [x] **Sign-in is built in-house** (see the stack table), not with Auth.js.
+
 ### Still open
 
 - [ ] **Domain name.**
 - [ ] **Run data retention period** (30 days suggested).
+- [ ] **Real email delivery** (SES) for sign-in links; until then links only work locally, printed in the terminal.
 - [ ] **Who can start a run in a squad:** anyone, or admins only?

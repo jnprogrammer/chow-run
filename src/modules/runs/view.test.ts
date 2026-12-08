@@ -63,3 +63,18 @@ test("status reflects the cutoff, and Find it hides without a restaurant name", 
   const nick = { ...data, run: { ...data.run, restaurantName: null } };
   assert.equal(buildRunView(nick, "a", now, "ios").findItUrl, null);
 });
+
+test("preferences reach the runner only", () => {
+  const withPrefs = { ...data, preferences: new Map([["a", ["Allergy: peanuts"]]]) };
+  const runner = buildRunView(withPrefs, "r", now, "other");
+  assert.deepEqual(runner.board!.members.find((m) => m.id === "a")!.preferences, ["Allergy: peanuts"]);
+  const crew = buildRunView(withPrefs, "b", now, "other");
+  assert.ok(!JSON.stringify(crew).includes("peanuts"));
+});
+
+test("a usual can be saved only when signed in with items", () => {
+  const account = { displayName: "Alpha", avatarSeed: "1".repeat(18) };
+  assert.equal(buildRunView(data, "a", now, "other", { account, usual: null }).canSaveUsual, true);
+  assert.equal(buildRunView(data, "a", now, "other").canSaveUsual, false, "guests can't");
+  assert.equal(buildRunView(data, "c", now, "other", { account, usual: null }).canSaveUsual, false, "no items yet");
+});

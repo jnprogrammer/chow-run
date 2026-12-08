@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { listMyRuns } from "@/modules/runs";
-import { allRunTokens } from "./_lib/session.ts";
+import { allRunTokens, currentUser } from "./_lib/session.ts";
+import { TopBar } from "./_lib/TopBar.tsx";
 
 // Home: start or join a run, then your active runs. Roles belong to runs, not people:
 // you can be running one run and on the crew of another.
 export const dynamic = "force-dynamic";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ join?: string }> }) {
-  const { join } = await searchParams;
-  const myRuns = await listMyRuns(await allRunTokens());
+export default async function Home({ searchParams }: { searchParams: Promise<{ join?: string; deleted?: string }> }) {
+  const { join, deleted } = await searchParams;
+  const user = await currentUser();
+  const myRuns = await listMyRuns(await allRunTokens(), user);
 
   return (
     <main>
+      <TopBar user={user} next="/" />
       <h1>Chow Run</h1>
       <p className="muted">Get the crew&apos;s order right.</p>
+      {deleted ? <p className="card" role="status">Your account has been deleted.</p> : null}
 
       <div className="stack">
         <Link href="/new" className="button primary big">

@@ -6,8 +6,9 @@ import type { RunView } from "@/modules/runs";
 import { initials, newAvatarSeed } from "@/modules/avatars";
 import { joinRunAction } from "@/app/actions.ts";
 import { AvatarPicker } from "@/app/_lib/AvatarPicker.tsx";
+import { useHydrated } from "@/app/_lib/useHydrated.ts";
 import { cutoffText, useNow, useRunView } from "./useRunView.ts";
-import { OrderEditor } from "./OrderEditor.tsx";
+import { MyOrder, UsualLines } from "./MyOrder.tsx";
 import { RunnerBoard } from "./RunnerBoard.tsx";
 
 export interface Limits {
@@ -70,43 +71,55 @@ export function RunScreen({ initialView, started, extendByMin, limits }: Props) 
 
       {!view.viewer ? (
         open ? (
-          <JoinForm code={view.code} nameMax={limits.name} onJoined={refresh} />
+          <JoinForm view={view} nameMax={limits.name} onJoined={refresh} />
         ) : (
           <p className="card">This run is locked, so it isn&apos;t taking new orders. Catch the next one.</p>
         )
       ) : view.viewer.role === "runner" ? (
         <RunnerBoard view={view} started={started} extendByMin={extendByMin} limits={limits} refresh={refresh} />
       ) : (
-        <section className="card">
-          <h2>Your order</h2>
-          <OrderEditor code={view.code} items={view.myItems} editable={open} limits={limits} onChange={refresh} />
-          {open ? <p className="muted small">You can change your order until the cutoff.</p> : null}
-        </section>
+        <MyOrder view={view} limits={limits} refresh={refresh} />
       )}
     </>
   );
 }
 
-function JoinForm({ code, nameMax, onJoined }: { code: string; nameMax: number; onJoined: () => Promise<void> }) {
-  const [name, setName] = useState("");
-  const [seed, setSeed] = useState("");
+function JoinForm({ view, nameMax, onJoined }: { view: RunView; nameMax: number; onJoined: () => Promise<void> }) {
+  const account = view.account?.displayName ? view.account : null;
+  const [name, setName] = useState(account?.displayName ?? "");
+  const [seed, setSeed] = useState(account?.avatarSeed ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  useEffect(() => setSeed(newAvatarSeed()), []);
+  const ready = useHydrated();
+  useEffect(() => setSeed((s) => s || newAvatarSeed()), []);
 
-  async function join(e: React.FormEvent) {
-    e.preventDefault();
+  async function join(withUsual: boolean) {
     setPending(true);
     setError(null);
-    const result = await joinRunAction(code, { displayName: name, avatarSeed: seed });
+    const result = await joinRunAction(view.code, { displayName: name, avatarSeed: seed, withUsual });
     if (result.ok) await onJoined();
     else setError(result.error);
     setPending(false);
   }
 
   return (
-    <form onSubmit={join} className="card">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void join(false);
+      }}
+      className="card"
+    >
       <h2>Join the crew</h2>
+      {view.usual ? (
+        <div className="card" style={{ margin: "0 0 16px", borderColor: "var(--accent)" }} data-testid="usual-card">
+          <strong>Your usual at {view.usual.restaurantName}</strong>
+          <UsualLines usual={view.usual} />
+          <button type="button" className="primary big" disabled={pending || !ready} onClick={() => join(true)} style={{ marginTop: 8 }}>
+            Join with my usual
+          </button>
+        </div>
+      ) : null}
       <div className="field">
         <label htmlFor="displayName">Your name</label>
         <input
@@ -127,9 +140,14 @@ function JoinForm({ code, nameMax, onJoined }: { code: string; nameMax: number; 
           {error}
         </p>
       ) : null}
-      <button type="submit" className="primary big" disabled={pending}>
-        {pending ? "Joining…" : "Join"}
+      <button type="submit" className={view.usual ? "big" : "primary big"} disabled={pending || !ready}>
+        {pending ? "Joining…" : view.usual ? "Join without it" : "Join"}
       </button>
+      {!view.account ? (
+        <p className="muted small" style={{ marginTop: 12, marginBottom: 0 }}>
+          Ordering here often? <Link href={`/signin?next=${encodeURIComponent(`/r/${view.code}`)}`}>Sign in</Link> to save your usual.
+        </p>
+      ) : null}
     </form>
   );
 }
